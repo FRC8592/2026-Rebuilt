@@ -25,6 +25,11 @@ import frc.robot.Constants.LEDS;
 import frc.robot.Constants.SHARED;
 import frc.robot.subsystems.vision.Vision;
 
+import edu.wpi.first.networktables.DoublePublisher;
+import edu.wpi.first.networktables.DoubleSubscriber;
+import edu.wpi.first.networktables.DoubleTopic;
+import edu.wpi.first.networktables.NetworkTable;
+import edu.wpi.first.networktables.NetworkTableInstance;
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
  * the TimedRobot documentation. If you change the name of this class or the package after creating
@@ -33,6 +38,9 @@ import frc.robot.subsystems.vision.Vision;
 public class Robot extends LoggedRobot {
   private Command m_autonomousCommand;
   private final RobotContainer m_robotContainer;
+  private static final double kDefaultThrottle = 0.5;
+  private DoublePublisher throttlePub;
+  private DoubleSubscriber throttleSub;
 
   // Field required for simulation
   public static Field2d FIELD = new Field2d();
@@ -114,7 +122,8 @@ public class Robot extends LoggedRobot {
 
 
     CommandScheduler.getInstance().run();
-
+    double incoming = throttleSub.get();
+    
   }
 
   /** This function is called once each time the robot enters Disabled mode. */
@@ -237,6 +246,11 @@ public class Robot extends LoggedRobot {
       // m_robotContainer.scoring.intake.setCoastMode();
       // m_autonomousCommand.cancel();
     }
+    NetworkTable table = NetworkTableInstance.getDefault().getTable("Elastic");
+    DoubleTopic topic = table.getDoubleTopic("throttle");
+    throttlePub = topic.publish();
+    throttleSub = topic.subscribe(kDefaultThrottle);
+    throttlePub.set(throttle);
   }
 
   /** This function is called periodically during operator control. */
