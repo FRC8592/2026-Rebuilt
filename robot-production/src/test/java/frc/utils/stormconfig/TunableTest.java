@@ -9,6 +9,7 @@ import edu.wpi.first.networktables.DoublePublisher;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.units.measure.Angle;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -84,13 +85,22 @@ class TunableTest {
         Tunable<Integer> x = n.tunable("D.X");
         int[] calls = {0};
         n.section("D").onTune(() -> {
-            throw new IllegalStateException("boom");
+            throw new IllegalStateException("deliberate test failure");
         });
         n.section("D").onTune(() -> calls[0]++);
 
-        dashboard("D", "X").set(7.0);
-        TunableBackend.update();
+        // Capture the report instead of printing it (and starting the HAL) like the robot does
+        List<String> reports = new ArrayList<>();
+        var robotReporter = TunableSection.errorReporter;
+        TunableSection.errorReporter = (message, trace) -> reports.add(message);
+        try {
+            dashboard("D", "X").set(7.0);
+            TunableBackend.update();
+        } finally {
+            TunableSection.errorReporter = robotReporter;
+        }
         assertEquals(7, x.get());
-        assertEquals(1, calls[0]);
+        assertEquals(1, calls[0], "the other callback still ran");
+        assertEquals(List.of("onTune callback for D failed: java.lang.IllegalStateException: deliberate test failure"), reports);
     }
 }

@@ -83,8 +83,16 @@ public final class ConfigSchema {
 
     /** Thrown when a config file breaks the rules; the message lists every problem found. */
     public static final class ConfigSchemaException extends RuntimeException {
+        private final List<String> errors;
+
         public ConfigSchemaException(String what, List<String> errors) {
             super(what + " has " + errors.size() + " config error(s):\n  " + String.join("\n  ", errors));
+            this.errors = List.copyOf(errors);
+        }
+
+        /** Each problem on its own, e.g. "prismarine.conf:12 TURRET.P: should be double but is 5". */
+        public List<String> errors() {
+            return errors;
         }
     }
 

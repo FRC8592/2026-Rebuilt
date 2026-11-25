@@ -4,12 +4,16 @@ import edu.wpi.first.wpilibj.DriverStation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 /**
  * The tunables of one config section (e.g. TURRET), and the callbacks to run when the dashboard
  * changes any of them. Generated code exposes this as {@code Constants.TURRET.onTune(...)}.
  */
 public final class TunableSection {
+    /** Where a failing callback is reported: the Driver Station console, or a quiet stand-in in tests. */
+    static BiConsumer<String, StackTraceElement[]> errorReporter = DriverStation::reportError;
+
     private final String path;
     private final List<Runnable> callbacks = new ArrayList<>();
     private boolean tuned;
@@ -45,7 +49,7 @@ public final class TunableSection {
                 callback.run();
             } catch (RuntimeException e) {
                 // A bad callback shouldn't stop the robot; report it and keep going
-                DriverStation.reportError("onTune callback for " + path + " failed: " + e, e.getStackTrace());
+                errorReporter.accept("onTune callback for " + path + " failed: " + e, e.getStackTrace());
             }
         }
     }

@@ -3,10 +3,10 @@ package frc.utils.generator;
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
 import com.typesafe.config.ConfigParseOptions;
-import com.typesafe.config.ConfigValue;
 
 import frc.utils.stormconfig.ConfigProject;
 import frc.utils.stormconfig.ConfigSchema.CompoundShape;
+import frc.utils.stormconfig.ConfigSchema.ConfigSchemaException;
 import frc.utils.stormconfig.ConfigSchema.ListShape;
 import frc.utils.stormconfig.ConfigSchema.MeasureShape;
 import frc.utils.stormconfig.ConfigSchema.ObjectShape;
@@ -39,6 +39,10 @@ public class ConfigGenerator {
     private final Set<String> imports = new TreeSet<>();
     private final List<String> errors = new ArrayList<>();
     private final StringBuilder body = new StringBuilder();
+    /** Whether the last member written was a one-line field with no Javadoc; such fields go together with no blank line. */
+    private boolean lastWasPlain;
+    /** Whether a group comment was just written, so the next member follows it directly. */
+    private boolean afterHeader;
     private final ConfigProject project;
     private final Map<String, List<String>> tunables;
 
@@ -57,27 +61,33 @@ public class ConfigGenerator {
         String className = output.getName().replace(".java", "");
 
         try {
-            ConfigProject project = new ConfigProject(name -> parse(new File(deployDir, name)));
-            ObjectShape schema = project.schema();
-            List<String> problems = project.checkAll(schema);
-            if (!problems.isEmpty()) {
-                fail(problems);
-            }
-
-            ConfigGenerator generator = new ConfigGenerator(project, project.tunables(schema));
-            String program = generator.program(className, schema);
-            if (!generator.errors.isEmpty()) {
-                fail(generator.errors);
-            }
+            String program = generate(new ConfigProject(name -> parse(new File(deployDir, name))), className);
             try (FileWriter writer = new FileWriter(output)) {
                 writer.write(program);
             }
             System.out.println("Constants file generated successfully.");
+        } catch (ConfigSchemaException e) {
+            fail(e.errors());
         } catch (RuntimeException e) {
             fail(List.of(e.getMessage()));
         } catch (IOException e) {
             fail(List.of("error writing " + output + ": " + e.getMessage()));
         }
+    }
+
+    /** Checks the project and returns the Java source for {@code className}; throws with every problem found. */
+    static String generate(ConfigProject project, String className) {
+        ObjectShape schema = project.schema();
+        List<String> problems = project.checkAll(schema);
+        if (!problems.isEmpty()) {
+            throw new ConfigSchemaException("The config files", problems);
+        }
+        ConfigGenerator generator = new ConfigGenerator(project, project.tunables(schema));
+        String program = generator.program(className, schema);
+        if (!generator.errors.isEmpty()) {
+            throw new ConfigSchemaException("The config files", generator.errors);
+        }
+        return program;
     }
 
     // ---------------------------------------------------------------- code generation
@@ -102,56 +112,90 @@ public class ConfigGenerator {
     }
 
     private void writeMembers(ObjectShape shape, String path, int depth, List<String> enclosing) {
+        String tabs = "\t".repeat(depth);
         List<String> tunable = tunables.getOrDefault(path, List.of());
         if (!tunable.isEmpty()) {
-            writeTunableHolder(shape, path, tunable, "\t".repeat(depth), String.join(".", enclosing));
+            writeTunableHolder(shape, path, tunable, tabs, String.join(".", enclosing));
         }
+        // Values that only some robots' files set go last, under one comment instead of a note on each
+        List<String> shared = new ArrayList<>();
+        List<String> robotOnly = new ArrayList<>();
         for (Map.Entry<String, Shape> entry : shape.fields().entrySet()) {
-            String key = entry.getKey();
-            String fullPath = path.isEmpty() ? key : path + "." + key;
-            if (!checkIdentifier(key, fullPath)) {
-                continue;
-            }
-            if (!tunable.isEmpty() && (key.equals(HOLDER) || key.equals(ON_TUNE))) {
-                errors.add(project.definition(fullPath).file() + ": '" + fullPath + "' can't be called " + key
-                        + " in a section with _tunables; the generated code uses that name");
-                continue;
-            }
-            Shape field = entry.getValue();
-            String tabs = "\t".repeat(depth);
-            body.append("\n");
-
-            if (field instanceof ObjectShape obj) {
-                String nested = className(key, fullPath, enclosing);
-                writeDoc(fullPath, tabs, false);
-                body.append(tabs).append("public static final class ").append(nested).append(" {\n");
-                body.append(tabs).append("\t// Fails with a clear message if this robot's config doesn't set every value below\n");
-                body.append(tabs).append("\tstatic {\n").append(tabs).append("\t\tC.require(\"").append(fullPath).append("\", \"")
-                        .append(String.join(".", append(enclosing, nested))).append("\");\n").append(tabs).append("\t}\n");
-                writeMembers(obj, fullPath, depth + 1, append(enclosing, nested));
-                body.append(tabs).append("}\n");
-            } else if (field instanceof ListShape list && list.element() instanceof ObjectShape element) {
-                String record = className(singular(key), fullPath, enclosing);
-                writeRecord(record, element, fullPath, tabs, append(enclosing, record));
-                writeDoc(fullPath, tabs, true);
-                body.append(tabs).append("public static final List<").append(record).append("> ").append(key)
-                        .append(" = C.getList(\"").append(fullPath).append("\", n1 -> ")
-                        .append(construct(record, element, "n1", 1)).append(");\n");
-            } else if (tunable.contains(key)) {
-                String section = String.join(".", enclosing);
-                writeDoc(fullPath, tabs, true, List.of(
-                        "Tunable from the dashboard (Tunables/" + fullPath.replace('.', '/') + "): this returns the current value,",
-                        "so read it where you use it. If code copies it somewhere, such as motor PID gains, copy it",
-                        "again in {@link " + section + "#" + ON_TUNE + "}."));
-                body.append(tabs).append("public static ").append(javaType(field, false)).append(" ").append(key).append("() {\n")
-                        .append(tabs).append("\treturn ").append(HOLDER).append(".").append(key).append(".get();\n")
-                        .append(tabs).append("}\n");
-            } else {
-                writeDoc(fullPath, tabs, true);
-                body.append(tabs).append("public static final ").append(javaType(field, false)).append(" ")
-                        .append(key).append(" = C.get(\"").append(fullPath).append("\");\n");
+            String fullPath = path.isEmpty() ? entry.getKey() : path + "." + entry.getKey();
+            boolean isRobotOnly = !(entry.getValue() instanceof ObjectShape)
+                    && !project.definition(fullPath).file().equals(ConfigProject.BASE_NAME);
+            (isRobotOnly ? robotOnly : shared).add(entry.getKey());
+        }
+        lastWasPlain = false;
+        for (String key : shared) {
+            writeMember(shape, key, path, depth, enclosing, tunable);
+        }
+        if (!robotOnly.isEmpty()) {
+            body.append("\n").append(tabs)
+                    .append("// Robot-specific: only some robots' files set these. On a robot whose files don't, using this section fails.\n");
+            afterHeader = true;
+            for (String key : robotOnly) {
+                writeMember(shape, key, path, depth, enclosing, tunable);
             }
         }
+    }
+
+    private void writeMember(ObjectShape shape, String key, String path, int depth, List<String> enclosing, List<String> tunable) {
+        String fullPath = path.isEmpty() ? key : path + "." + key;
+        if (!checkIdentifier(key, fullPath)) {
+            return;
+        }
+        if (!tunable.isEmpty() && (key.equals(HOLDER) || key.equals(ON_TUNE))) {
+            errors.add(project.definition(fullPath).file() + ": '" + fullPath + "' can't be called " + key
+                    + " in a section with _tunables; the generated code uses that name");
+            return;
+        }
+        Shape field = shape.fields().get(key);
+        String tabs = "\t".repeat(depth);
+
+        if (field instanceof ObjectShape obj) {
+            String nested = className(key, fullPath, enclosing);
+            startMember(tabs, docLines(fullPath, List.of()), false);
+            body.append(tabs).append("public static final class ").append(nested).append(" {\n");
+            body.append(tabs).append("\t// Fails with a clear message if this robot's config doesn't set every value below\n");
+            body.append(tabs).append("\tstatic {\n").append(tabs).append("\t\tC.require(\"").append(fullPath).append("\", \"")
+                    .append(String.join(".", append(enclosing, nested))).append("\");\n").append(tabs).append("\t}\n");
+            writeMembers(obj, fullPath, depth + 1, append(enclosing, nested));
+            body.append(tabs).append("}\n");
+            lastWasPlain = false;
+        } else if (field instanceof ListShape list && list.element() instanceof ObjectShape element) {
+            String record = className(singular(key), fullPath, enclosing);
+            startMember(tabs, List.of(), false);
+            writeRecord(record, element, fullPath, tabs, append(enclosing, record));
+            writeDoc(tabs, docLines(fullPath, List.of()));
+            body.append(tabs).append("public static final List<").append(record).append("> ").append(key)
+                    .append(" = C.getList(\"").append(fullPath).append("\", n1 -> ")
+                    .append(construct(record, element, "n1", 1)).append(");\n");
+        } else if (tunable.contains(key)) {
+            String section = String.join(".", enclosing);
+            startMember(tabs, docLines(fullPath, List.of(
+                    "Tunable from the dashboard (Tunables/" + fullPath.replace('.', '/') + "): this returns the current value,",
+                    "so read it where you use it. If code copies it somewhere, such as motor PID gains, copy it",
+                    "again in {@link " + section + "#" + ON_TUNE + "}.")), false);
+            body.append(tabs).append("public static ").append(javaType(field, false)).append(" ").append(key).append("() {\n")
+                    .append(tabs).append("\treturn ").append(HOLDER).append(".").append(key).append(".get();\n")
+                    .append(tabs).append("}\n");
+        } else {
+            startMember(tabs, docLines(fullPath, List.of()), true);
+            body.append(tabs).append("public static final ").append(javaType(field, false)).append(" ")
+                    .append(key).append(" = C.get(\"").append(fullPath).append("\");\n");
+        }
+    }
+
+    /** The blank line (unless this and the last member are both plain fields) and Javadoc before a member. */
+    private void startMember(String tabs, List<String> doc, boolean plainField) {
+        boolean plain = plainField && doc.isEmpty();
+        if (!afterHeader && !(plain && lastWasPlain)) {
+            body.append("\n");
+        }
+        afterHeader = false;
+        lastWasPlain = plain;
+        writeDoc(tabs, doc);
     }
 
     /** The TUNABLE holder class and onTune method of a section with tunables. */
@@ -262,35 +306,22 @@ public class ConfigGenerator {
         throw new IllegalStateException("unexpected shape " + shape);
     }
 
-    /** Javadoc from the comments above the key where it is first defined, plus that file and value. */
-    private void writeDoc(String path, String tabs, boolean withValue) {
-        writeDoc(path, tabs, withValue, List.of());
-    }
-
-    private void writeDoc(String path, String tabs, boolean withValue, List<String> extra) {
-        // Comments and line numbers come from the unresolved file: a resolved ${substitution}
-        // reports the origin of the value it points at instead.
-        ConfigProject.Definition definition = project.definition(path);
-        ConfigValue source = definition.source();
-        ConfigValue value = definition.resolved();
+    /** The comments above the key where it is first defined, then {@code extra}. */
+    private List<String> docLines(String path, List<String> extra) {
+        // Comments come from the unresolved file: a resolved ${substitution} reports the origin of
+        // the value it points at instead.
         List<String> lines = new ArrayList<>();
-        for (String comment : source.origin().comments()) {
+        for (String comment : project.definition(path).source().origin().comments()) {
             String text = comment.trim();
             if (!text.isEmpty() && !text.matches("#+")) {
                 lines.add(text.replace("*/", "* /"));
             }
         }
-        if (withValue) {
-            String rendered = value.render(com.typesafe.config.ConfigRenderOptions.concise());
-            if (rendered.length() > 100) {
-                rendered = rendered.substring(0, 97) + "...";
-            }
-            lines.add(definition.file() + ":" + source.origin().lineNumber() + " = " + rendered.replace("*/", "* /"));
-            if (!definition.file().equals(ConfigProject.BASE_NAME)) {
-                lines.add("Robot-specific: on a robot whose file doesn't set this, using this section fails.");
-            }
-        }
         lines.addAll(extra);
+        return lines;
+    }
+
+    private void writeDoc(String tabs, List<String> lines) {
         if (lines.isEmpty()) {
             return;
         }

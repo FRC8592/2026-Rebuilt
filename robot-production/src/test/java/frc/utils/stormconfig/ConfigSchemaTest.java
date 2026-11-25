@@ -1,12 +1,17 @@
 package frc.utils.stormconfig;
 
+import static edu.wpi.first.units.Units.Radians;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
 
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
+import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.trajectory.TrajectoryConfig;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.wpilibj.util.Color;
 
@@ -256,6 +261,90 @@ class ConfigSchemaTest {
         assertEquals("b", cams.get(1).name());
         assertEquals(1.0, cams.get(1).offset().getX(), 1e-9);
         assertOneError(check(base, "cams = [ { name = \"a\" } ]"), "missing");
+    }
+
+    @Test
+    void listsOfValuesDecode() {
+        StormConfig.Node n = node("""
+                nums = [1.0, 2.5]
+                angles = ["90 deg", "0.5 rot"]
+                names = ["a", "b"]
+                poses = [{ _type = Pose2d, x = 1.0, y = 2.0 }]
+                """, "");
+        assertEquals(List.of(1.0, 2.5), n.get("nums"));
+        List<Angle> angles = n.get("angles");
+        assertEquals(Math.PI / 2, angles.get(0).in(Radians), 1e-9);
+        assertEquals(Math.PI, angles.get(1).in(Radians), 1e-9);
+        assertEquals(List.of("a", "b"), n.get("names"));
+        List<Pose2d> poses = n.get("poses");
+        assertEquals(2.0, poses.get(0).getY(), 1e-9);
+    }
+
+    @Test
+    void robotFileReplacesTheWholeList() {
+        assertEquals(List.of(9.0), node("nums = [1.0, 2.5]", "nums = [9.0]").get("nums"));
+    }
+
+    @Test
+    void emptyListIsAnError() {
+        ConfigSchemaException e = assertThrows(ConfigSchemaException.class, () -> schemaOf("ids = []"));
+        assertTrue(e.getMessage().contains("at least one element"), e.getMessage());
+    }
+
+    // ---------------------------------------------------------------- every type decodes
+
+    @Test
+    void scalarsDecodeToTheirJavaTypes() {
+        StormConfig.Node n = node("b = true\ni = 42\nl = 10000000000\nd = 1.5\ns = \"hi\"", "");
+        assertEquals(Boolean.TRUE, n.get("b"));
+        assertEquals(Integer.valueOf(42), n.get("i"));
+        assertEquals(Long.valueOf(10000000000L), n.get("l"));
+        assertEquals(Double.valueOf(1.5), n.get("d"));
+        assertEquals("hi", n.get("s"));
+    }
+
+    @Test
+    void compoundTypesDecodeEachField() {
+        StormConfig.Node n = node("""
+                t2 = { _type = Translation2d, x = 1.0, y = "50 cm" }
+                t3 = { _type = Translation3d, x = 1.0, y = 2.0, z = 3.0 }
+                r3 = { _type = Rotation3d, roll = "10 deg", pitch = "20 deg", yaw = "30 deg" }
+                tf = { _type = Transform3d, x = 1.0, y = 2.0, z = 3.0, roll = "10 deg", pitch = "20 deg", yaw = "30 deg" }
+                traj = { _type = TrajectoryConfig, maxVelocity = "4.5 m/s", maxAcceleration = "3 m/s^2" }
+                """, "");
+        Translation2d t2 = n.get("t2");
+        assertEquals(1.0, t2.getX(), 1e-9);
+        assertEquals(0.5, t2.getY(), 1e-9);
+
+        Translation3d t3 = n.get("t3");
+        assertEquals(List.of(1.0, 2.0, 3.0), List.of(t3.getX(), t3.getY(), t3.getZ()));
+
+        // Different angles per axis, so swapped fields would show
+        Rotation3d r3 = n.get("r3");
+        assertEquals(10.0, Math.toDegrees(r3.getX()), 1e-6);
+        assertEquals(20.0, Math.toDegrees(r3.getY()), 1e-6);
+        assertEquals(30.0, Math.toDegrees(r3.getZ()), 1e-6);
+
+        Transform3d tf = n.get("tf");
+        assertEquals(3.0, tf.getZ(), 1e-9);
+        assertEquals(r3, tf.getRotation());
+
+        TrajectoryConfig traj = n.get("traj");
+        assertEquals(4.5, traj.getMaxVelocity(), 1e-9);
+        assertEquals(3.0, traj.getMaxAcceleration(), 1e-9);
+    }
+
+    @Test
+    void blockAndDottedKeysAreTheSame() {
+        StormConfig.Node block = node("S {\n  A = 1.0\n  B = 2.0\n}", "");
+        StormConfig.Node dotted = node("S.A = 1.0\nS.B = 2.0", "");
+        assertEquals((Double) block.get("S.A"), dotted.get("S.A"));
+        assertEquals((Double) block.get("S.B"), dotted.get("S.B"));
+
+        // A block in one file, one dotted override in the next
+        StormConfig.Node mixed = node("S {\n  A = 1.0\n  B = 2.0\n}", "S.B = 3.0");
+        assertEquals(1.0, (Double) mixed.get("S.A"));
+        assertEquals(3.0, (Double) mixed.get("S.B"));
     }
 
     // ---------------------------------------------------------------- the real files

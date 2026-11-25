@@ -49,12 +49,15 @@ public final class Tunable<T> implements Supplier<T>, Consumer<T> {
         return path;
     }
 
-    /** A change from the dashboard. Doesn't count as set in code, so it isn't published back. */
-    void tune(T newValue) {
+    /**
+     * A change from the dashboard. Doesn't count as set in code, so it isn't published back.
+     * {@code shown} is the value as the dashboard shows it (e.g. "30.0 deg"), for the log.
+     */
+    void tune(T newValue, String shown) {
         if (newValue != null && !Objects.equals(newValue, value)) {
             value = newValue;
             section.markTuned();
-            System.out.println("Tunable " + path + " tuned to " + value);
+            System.out.println("Tunable " + path + " tuned to " + shown);
         }
     }
 

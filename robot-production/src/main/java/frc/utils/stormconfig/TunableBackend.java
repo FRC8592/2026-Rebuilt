@@ -61,7 +61,9 @@ public final class TunableBackend {
             double remote = entry.get();
             if (Double.compare(remote, last[0]) != 0) {
                 last[0] = remote;
-                tunable.tune(fromNumber.apply(remote));
+                T value = fromNumber.apply(remote);
+                // Measure.toString uses base units and symbols like ° that Windows consoles garble
+                tunable.tune(value, unit == null ? String.valueOf(value) : remote + " " + unit);
             }
             if (tunable.takeSetInCode()) {
                 last[0] = toNumber.applyAsDouble(tunable.get());
@@ -80,7 +82,7 @@ public final class TunableBackend {
             boolean remote = entry.get();
             if (remote != last[0]) {
                 last[0] = remote;
-                tunable.tune(remote);
+                tunable.tune(remote, String.valueOf(remote));
             }
             if (tunable.takeSetInCode()) {
                 last[0] = tunable.get();
@@ -99,7 +101,7 @@ public final class TunableBackend {
             String remote = entry.get();
             if (!remote.equals(last[0])) {
                 last[0] = remote;
-                tunable.tune(remote);
+                tunable.tune(remote, "\"" + remote + "\"");
             }
             if (tunable.takeSetInCode()) {
                 last[0] = tunable.get();
