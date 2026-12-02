@@ -1,7 +1,10 @@
 package frc.robot.helpers;
 
+import java.lang.reflect.Field;
+
 import org.littletonrobotics.junction.Logger;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import com.ctre.phoenix6.configs.ParentConfiguration;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.Slot1Configs;
 import com.ctre.phoenix6.configs.Slot2Configs;
@@ -45,6 +48,9 @@ public class TalonFXControl {
         motor.getConfigurator().apply(motorConfig);
 
         motorPIDSlot0Configs = new Slot0Configs();
+        motorPIDSlot1Configs = new Slot1Configs();
+        motorPIDSlot2Configs = new Slot2Configs();
+        
 
         motorCurrentLimit = new CurrentLimitsConfigs();
 
@@ -132,18 +138,6 @@ public class TalonFXControl {
         applyConfig();
     }
 
-    public void createSlot0(){
-        motorPIDSlot0Configs = new Slot0Configs();
-    }
-
-    public void createSlot1(){
-        motorPIDSlot1Configs = new Slot1Configs();
-    }
-
-    public void createSlot2(){
-        motorPIDSlot2Configs = new Slot2Configs();
-    }
-
     /**
      * Set motor PID configurations using many possible values
      * @param kP
@@ -204,13 +198,29 @@ public class TalonFXControl {
             motorConfig.withSlot2(motorPIDSlot2Configs);
         }
     }
-    public void tuningPID(){
-        SmartDashboard.putNumber(motorName + "P" ,motorPIDSlot0Configs.kP);
+    public void tuningPID(int slot){
+        ParentConfiguration config = getConfigForSlot(slot);
+        SmartDashboard.putNumber(motorName + "P" , getSafeValue(config, "kP"));
         SmartDashboard.putNumber(motorName + "I" ,motorPIDSlot0Configs.kI);
         SmartDashboard.putNumber(motorName + "D" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "S" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "V" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "A" ,motorPIDSlot0Configs.kD);
+        SmartDashboard.putNumber(motorName + "S" ,motorPIDSlot0Configs.kS);
+        SmartDashboard.putNumber(motorName + "V" ,motorPIDSlot0Configs.kV);
+        SmartDashboard.putNumber(motorName + "A" ,motorPIDSlot0Configs.kA);
+    }
+
+    private ParentConfiguration getConfigForSlot(int slot) {
+        //TODO - switch
+    }
+
+    private double getSafeValue(ParentConfiguration config, String fieldName) {
+        try{
+            Field field = config.getClass().getField(fieldName);
+            return (double) field.get(config);
+        }
+        catch (Exception e) {
+            //tODO - log or something?
+            return 0;
+        }
     }
 
     /**

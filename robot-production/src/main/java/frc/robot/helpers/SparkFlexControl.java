@@ -221,9 +221,9 @@ public class SparkFlexControl {
         SmartDashboard.putNumber(motorName + "P" ,motorPIDSlot0Configs.kP);
         SmartDashboard.putNumber(motorName + "I" ,motorPIDSlot0Configs.kI);
         SmartDashboard.putNumber(motorName + "D" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "S" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "V" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "A" ,motorPIDSlot0Configs.kD);
+        SmartDashboard.putNumber(motorName + "S" ,motorPIDSlot0Configs.kS);
+        SmartDashboard.putNumber(motorName + "V" ,motorPIDSlot0Configs.kV);
+        SmartDashboard.putNumber(motorName + "A" ,motorPIDSlot0Configs.kA);
     }
 
     /**
