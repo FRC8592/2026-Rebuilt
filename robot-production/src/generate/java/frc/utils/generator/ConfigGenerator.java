@@ -165,8 +165,10 @@ public class ConfigGenerator {
             lastWasPlain = false;
         } else if (field instanceof ListShape list && list.element() instanceof ObjectShape element) {
             String record = className(singular(key), fullPath, enclosing);
+            imports.add("java.util.List");
             startMember(tabs, List.of(), false);
             writeRecord(record, element, fullPath, tabs, append(enclosing, record));
+            body.append("\n");
             writeDoc(tabs, docLines(fullPath, List.of()));
             body.append(tabs).append("public static final List<").append(record).append("> ").append(key)
                     .append(" = C.getList(\"").append(fullPath).append("\", n1 -> ")
@@ -225,9 +227,12 @@ public class ConfigGenerator {
         body.append(tabs).append("}\n");
     }
 
-    /** One record per list-of-objects; nested plain objects become nested records. */
+    /**
+     * One small class per list-of-objects, with public final fields so code reads {@code camera.name}
+     * like any other constant; nested plain objects become nested classes.
+     */
     private void writeRecord(String name, ObjectShape shape, String path, String tabs, List<String> enclosing) {
-        List<String> components = new ArrayList<>();
+        List<String[]> fields = new ArrayList<>(); // {type, name}
         List<Runnable> nested = new ArrayList<>();
         for (Map.Entry<String, Shape> entry : shape.fields().entrySet()) {
             String key = entry.getKey();
@@ -237,24 +242,37 @@ public class ConfigGenerator {
             Shape field = entry.getValue();
             if (field instanceof ObjectShape obj) {
                 String nestedName = className(key, path + "[]." + key, enclosing);
-                components.add(nestedName + " " + key);
+                fields.add(new String[] {nestedName, key});
                 nested.add(() -> writeRecord(nestedName, obj, path + "[]." + key, tabs + "\t", append(enclosing, nestedName)));
             } else if (field instanceof ListShape list && list.element() instanceof ObjectShape obj) {
                 String nestedName = className(singular(key), path + "[]." + key, enclosing);
-                components.add("List<" + nestedName + "> " + key);
+                fields.add(new String[] {"List<" + nestedName + ">", key});
                 nested.add(() -> writeRecord(nestedName, obj, path + "[]." + key, tabs + "\t", append(enclosing, nestedName)));
             } else {
-                components.add(javaType(field, false) + " " + key);
+                fields.add(new String[] {javaType(field, false), key});
             }
         }
-        body.append(tabs).append("public record ").append(name).append("(").append(String.join(", ", components)).append(") {");
-        if (nested.isEmpty()) {
-            body.append("}\n");
-        } else {
-            body.append("\n");
-            nested.forEach(Runnable::run);
-            body.append(tabs).append("}\n");
+        String in = tabs + "\t";
+        body.append(tabs).append("public static final class ").append(name).append(" {\n");
+        for (String[] f : fields) {
+            body.append(in).append("public final ").append(f[0]).append(" ").append(f[1]).append(";\n");
         }
+        body.append("\n").append(in).append(name).append("(")
+                .append(String.join(", ", fields.stream().map(f -> f[0] + " " + f[1]).toList())).append(") {\n");
+        for (String[] f : fields) {
+            body.append(in).append("\tthis.").append(f[1]).append(" = ").append(f[1]).append(";\n");
+        }
+        body.append(in).append("}\n\n");
+        body.append(in).append("@Override\n").append(in).append("public String toString() {\n")
+                .append(in).append("\treturn \"").append(name).append("[")
+                .append(String.join(" + \", ", fields.stream().map(f -> f[1] + "=\" + " + f[1]).toList()))
+                .append(fields.isEmpty() ? "]\";\n" : " + \"]\";\n")
+                .append(in).append("}\n");
+        for (Runnable writeNested : nested) {
+            body.append("\n");
+            writeNested.run();
+        }
+        body.append(tabs).append("}\n");
     }
 
     /** {@code new Camera(n1.get("name"), n1.get("offset"))}, recursing into nested records and lists. */

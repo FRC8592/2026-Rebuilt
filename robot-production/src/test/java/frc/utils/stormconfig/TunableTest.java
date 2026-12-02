@@ -80,6 +80,43 @@ class TunableTest {
     }
 
     @Test
+    void pidGainsTuneOneNumberPerGain() {
+        StormConfig.Node n = node("E { GAINS = { _type = PidGains, kP = 1.0, kD = 0.5 }, _tunables = [\"GAINS\"] }");
+        Tunable<PidGains> gains = n.tunable("E.GAINS");
+        int[] calls = {0};
+        n.section("E").onTune(() -> calls[0]++);
+        TunableBackend.update();
+        var kI = NetworkTableInstance.getDefault().getTable("Tunables/E/GAINS").getDoubleTopic("kI").subscribe(-1);
+        assertEquals(0.0, kI.get(), "gains left out are published as 0");
+
+        // Edits in separate loops are only staged; code keeps the applied gains
+        dashboard("E/GAINS", "kP").set(2.0);
+        TunableBackend.update();
+        dashboard("E/GAINS", "kD").set(0.7);
+        TunableBackend.update();
+        assertEquals(new PidGains(1.0, 0, 0.5, 0, 0, 0, 0), gains.get());
+        assertEquals(0, calls[0]);
+
+        // Apply sends them all at once and resets the button
+        var apply = NetworkTableInstance.getDefault().getTable("Tunables/E/GAINS").getBooleanTopic("Apply");
+        apply.publish().set(true);
+        TunableBackend.update();
+        assertEquals(new PidGains(2.0, 0, 0.7, 0, 0, 0, 0), gains.get());
+        assertEquals(1, calls[0]);
+        assertFalse(apply.subscribe(true).get(), "Apply is a momentary button");
+
+        // Apply with nothing new isn't a tune
+        apply.publish().set(true);
+        TunableBackend.update();
+        assertEquals(1, calls[0]);
+
+        gains.set(new PidGains(3.0, 0.1, 0.7, 0, 0, 0, 0));
+        TunableBackend.update();
+        assertEquals(0.1, kI.get(), "a value set in code is published field by field");
+        assertEquals(1, calls[0]);
+    }
+
+    @Test
     void aFailingCallbackDoesNotStopTheOthers() {
         StormConfig.Node n = node("D { X = 1, _tunables = [\"X\"] }");
         Tunable<Integer> x = n.tunable("D.X");

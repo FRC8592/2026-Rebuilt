@@ -13,6 +13,7 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import java.lang.Math;
 import static edu.wpi.first.units.Units.*;
 import frc.robot.helpers.TalonFXControl;
+import frc.utils.stormconfig.PidGains;
 
 public class Turret extends SubsystemBase {
     private TalonFXControl turretMotor;
@@ -39,7 +40,7 @@ public class Turret extends SubsystemBase {
         turretMotor.setReverseSoftLimit(TURRET.REVERSE_LIMIT * CodeConstants.TURRET.DEGREES_TO_MOTOR_ROTATIONS);
 
         configurePid();
-        // The gains are tunable (Tunables/TURRET on the dashboard); the motor keeps its own copy
+        // The gains are tunable (Tunables/TURRET/GAINS, sent with its Apply button); the motor keeps its own copy
         TURRET.onTune(this::configurePid);
 
         SmartDashboard.putNumber("Turret Voltage", 0);
@@ -51,8 +52,8 @@ public class Turret extends SubsystemBase {
     }
 
     private void configurePid() {
-        turretMotor.setPID(TURRET.TURRET_P().in(Volts), TURRET.TURRET_I().in(Volts), TURRET.TURRET_D().in(Volts),
-                TURRET.TURRET_S().in(Volts), TURRET.TURRET_V().in(Volts), TURRET.TURRET_A().in(Volts), 0);
+        PidGains gains = TURRET.GAINS();
+        turretMotor.setPID(gains.kP(), gains.kI(), gains.kD(), gains.kS(), gains.kV(), gains.kA(), 0);
         turretMotor.applyConfig();
     }
 

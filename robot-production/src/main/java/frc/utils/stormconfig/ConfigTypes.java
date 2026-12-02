@@ -7,8 +7,10 @@ import com.typesafe.config.ConfigValue;
 import com.typesafe.config.ConfigValueType;
 
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
+import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
@@ -174,23 +176,47 @@ public final class ConfigTypes {
             return new Field(name, null, true, null, v -> v == Math.rint(v) && v >= 0 && v <= 255,
                     "an integer from 0 to 255");
         }
+
+        /** A plain number that is 0 when left out, e.g. a PID gain. */
+        static Field gain(String name) {
+            return new Field(name, null, true, 0.0, Double::isFinite, "a finite number");
+        }
     }
 
-    /** A type built from a config object. {@code build} receives field values in base units. */
+    /**
+     * A type built from a config object. {@code build} receives field values in base units.
+     * {@code fieldsOf} reverses it, for types that can be tunable (null for the rest).
+     */
     public record CompoundType(String name, String importName, List<Field> fields,
-            Function<Map<String, Double>, Object> build) {}
+            Function<Map<String, Double>, Object> build, Function<Object, Map<String, Double>> fieldsOf) {
+
+        /** Tunable types show each field on the dashboard as a plain number, so they have no unit fields. */
+        public boolean tunable() {
+            return fieldsOf != null;
+        }
+    }
 
     private static final Map<String, CompoundType> COMPOUNDS = new LinkedHashMap<>();
 
     private static void compound(Class<?> type, Function<Map<String, Double>, Object> build, Field... fields) {
         COMPOUNDS.put(type.getSimpleName(),
-                new CompoundType(type.getSimpleName(), type.getName(), List.of(fields), build));
+                new CompoundType(type.getSimpleName(), type.getName(), List.of(fields), build, null));
+    }
+
+    private static <T> void tunableCompound(Class<T> type, Function<Map<String, Double>, Object> build,
+            Function<T, Map<String, Double>> fieldsOf, Field... fields) {
+        COMPOUNDS.put(type.getSimpleName(), new CompoundType(type.getSimpleName(), type.getName(), List.of(fields),
+                build, value -> fieldsOf.apply(type.cast(value))));
     }
 
     static {
         compound(Translation2d.class, f -> new Translation2d(f.get("x"), f.get("y")),
                 Field.distance("x"), Field.distance("y"));
+        compound(Rotation2d.class, f -> new Rotation2d(f.get("angle")),
+                Field.angle("angle"));
         compound(Pose2d.class, f -> new Pose2d(f.get("x"), f.get("y"), new Rotation2d(f.get("rotation"))),
+                Field.distance("x"), Field.distance("y"), Field.angle("rotation"));
+        compound(Transform2d.class, f -> new Transform2d(f.get("x"), f.get("y"), new Rotation2d(f.get("rotation"))),
                 Field.distance("x"), Field.distance("y"), Field.angle("rotation"));
         compound(Translation3d.class, f -> new Translation3d(f.get("x"), f.get("y"), f.get("z")),
                 Field.distance("x"), Field.distance("y"), Field.distance("z"));
@@ -201,10 +227,20 @@ public final class ConfigTypes {
                 new Rotation3d(f.get("roll"), f.get("pitch"), f.get("yaw"))),
                 Field.distance("x"), Field.distance("y"), Field.distance("z"),
                 Field.angle("roll"), Field.angle("pitch"), Field.angle("yaw"));
+        compound(Pose3d.class, f -> new Pose3d(
+                new Translation3d(f.get("x"), f.get("y"), f.get("z")),
+                new Rotation3d(f.get("roll"), f.get("pitch"), f.get("yaw"))),
+                Field.distance("x"), Field.distance("y"), Field.distance("z"),
+                Field.angle("roll"), Field.angle("pitch"), Field.angle("yaw"));
         compound(Color.class, f -> new Color(f.get("r").intValue(), f.get("g").intValue(), f.get("b").intValue()),
                 Field.colorChannel("r"), Field.colorChannel("g"), Field.colorChannel("b"));
         compound(TrajectoryConfig.class, f -> new TrajectoryConfig(f.get("maxVelocity"), f.get("maxAcceleration")),
                 Field.measure("maxVelocity", LINEAR_VELOCITY), Field.measure("maxAcceleration", LINEAR_ACCELERATION));
+        tunableCompound(PidGains.class,
+                f -> new PidGains(f.get("kP"), f.get("kI"), f.get("kD"), f.get("kS"), f.get("kV"), f.get("kA"), f.get("kG")),
+                g -> Map.of("kP", g.kP(), "kI", g.kI(), "kD", g.kD(), "kS", g.kS(), "kV", g.kV(), "kA", g.kA(), "kG", g.kG()),
+                Field.gain("kP"), Field.gain("kI"), Field.gain("kD"), Field.gain("kS"), Field.gain("kV"),
+                Field.gain("kA"), Field.gain("kG"));
     }
 
     /** Looks up the compound type named by an object's {@code _type}. Throws if it is missing or unknown. */
@@ -345,5 +381,10 @@ public final class ConfigTypes {
     /** Lists the compound types, for error messages and documentation. */
     public static List<String> compoundTypeNames() {
         return new ArrayList<>(COMPOUNDS.keySet());
+    }
+
+    /** The compound types that can be tunable, for error messages. */
+    public static List<String> tunableCompoundTypeNames() {
+        return COMPOUNDS.values().stream().filter(CompoundType::tunable).map(CompoundType::name).toList();
     }
 }

@@ -14,7 +14,9 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
+import edu.wpi.first.net.WebServer;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
@@ -88,6 +90,11 @@ public class Robot extends LoggedRobot {
     }
     LoggedPowerDistribution.getInstance(1, ModuleType.kRev);
     Logger.start();
+
+    // Serves the deploy directory on port 5800, so Elastic's "Download from Robot" can fetch elastic-layout.json
+    if (Constants.Toggles.useWebServer) {
+      WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
+    }
 
     // Put the field onto the SmarthDashboard for use in simulation (may not be necessary)
     SmartDashboard.putData("Field", FIELD);

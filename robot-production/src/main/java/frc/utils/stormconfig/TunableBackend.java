@@ -7,6 +7,9 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StringEntry;
 import edu.wpi.first.networktables.Topic;
 
+import frc.utils.stormconfig.ConfigTypes.CompoundType;
+import frc.utils.stormconfig.ConfigTypes.Field;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -106,6 +109,61 @@ public final class TunableBackend {
             if (tunable.takeSetInCode()) {
                 last[0] = tunable.get();
                 entry.set(last[0]);
+            }
+        });
+    }
+
+    /** The button under a compound tunable's table that sends its staged edits, e.g. Tunables/TURRET/GAINS/Apply. */
+    static final String APPLY = "Apply";
+
+    /**
+     * A compound value such as PidGains, as one number per field under its own table, e.g.
+     * Tunables/TURRET/GAINS/kP, plus an Apply button. Dashboard edits are only staged: code keeps
+     * the last applied value until Apply is pressed, then gets every staged edit at once. That way
+     * the motor never runs a half-edited set of gains (a new kP with the old kD).
+     */
+    static void publishCompound(Tunable<Object> tunable, CompoundType type) {
+        NetworkTable fieldTable = table(tunable).getSubTable(key(tunable));
+        Map<String, Double> values = type.fieldsOf().apply(tunable.get());
+        Map<String, Double> applied = new LinkedHashMap<>(); // in field order, for the log
+        Map<String, DoubleEntry> entries = new LinkedHashMap<>();
+        for (Field field : type.fields()) {
+            double initial = values.get(field.name());
+            applied.put(field.name(), initial);
+            DoubleEntry entry = fieldTable.getDoubleTopic(field.name()).getEntry(initial);
+            entry.set(initial);
+            entries.put(field.name(), entry);
+        }
+        Map<String, Double> staged = new LinkedHashMap<>(applied);
+        BooleanEntry apply = fieldTable.getBooleanTopic(APPLY).getEntry(false);
+        apply.set(false);
+        add(() -> {
+            for (Map.Entry<String, DoubleEntry> e : entries.entrySet()) {
+                double remote = e.getValue().get();
+                if (Double.compare(remote, staged.get(e.getKey())) != 0) {
+                    staged.put(e.getKey(), remote);
+                    System.out.println("Tunable " + tunable.path() + "." + e.getKey() + " = " + remote
+                            + " staged; press " + APPLY + " to use it");
+                }
+            }
+            if (apply.get()) {
+                apply.set(false); // a momentary button
+                List<String> changed = new ArrayList<>();
+                staged.forEach((name, value) -> {
+                    if (Double.compare(value, applied.get(name)) != 0) {
+                        changed.add(name + " = " + value);
+                    }
+                });
+                if (!changed.isEmpty()) {
+                    applied.putAll(staged);
+                    tunable.tune(type.build().apply(applied), String.join(", ", changed));
+                }
+            }
+            if (tunable.takeSetInCode()) {
+                // Code's value replaces both the applied value and any unapplied edits
+                applied.putAll(type.fieldsOf().apply(tunable.get()));
+                staged.putAll(applied);
+                applied.forEach((name, value) -> entries.get(name).set(value));
             }
         });
     }

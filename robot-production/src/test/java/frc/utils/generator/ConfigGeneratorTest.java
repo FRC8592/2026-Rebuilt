@@ -7,9 +7,16 @@ import com.typesafe.config.ConfigFactory;
 import frc.utils.stormconfig.ConfigProject;
 import frc.utils.stormconfig.ConfigSchema.ConfigSchemaException;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
+import javax.tools.ToolProvider;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ConfigGeneratorTest {
 
@@ -70,14 +77,35 @@ class ConfigGeneratorTest {
     }
 
     @Test
-    void listOfObjectsBecomesRecords() {
+    void listOfObjectsBecomesClassesWithFields() {
         String src = generate("""
                 VISION.CAMERAS = [
                   { name = "left", offset = { _type = Transform3d, x = 0.0, y = 0.3, z = 0.5 } }
                 ]
                 """, "");
-        assertTrue(src.contains("public record CAMERA(String name, Transform3d offset) {}"), src);
+        assertTrue(src.contains("public static final class CAMERA {\n\t\t\tpublic final String name;\n\t\t\tpublic final Transform3d offset;"), src);
+        assertTrue(src.contains("CAMERA(String name, Transform3d offset) {\n\t\t\t\tthis.name = name;"), src);
+        assertTrue(src.contains("return \"CAMERA[name=\" + name + \", offset=\" + offset + \"]\";"), src);
         assertTrue(src.contains("public static final List<CAMERA> CAMERAS = C.getList(\"VISION.CAMERAS\""), src);
+    }
+
+    @Test
+    void generatedSourceCompiles(@TempDir Path dir) throws IOException {
+        // The deployed config has no list of objects, so compile one here: nested objects and lists included
+        String src = generate("""
+                VISION.CAMERAS = [
+                  { name = "left", offset = { _type = Transform3d, x = 0.0, y = 0.3, z = 0.5 },
+                    mount = { height = 0.4 }, zones = [ { id = 1 } ] }
+                ]
+                TURRET { GAINS = { _type = PidGains, kP = 1.0 }, _tunables = ["GAINS"] }
+                """, "");
+        Path file = dir.resolve("frc/robot/Constants.java");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, src);
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        int result = ToolProvider.getSystemJavaCompiler().run(null, null, errors,
+                "-d", dir.resolve("classes").toString(), "-cp", System.getProperty("java.class.path"), file.toString());
+        assertEquals(0, result, errors + "\n" + src);
     }
 
     @Test
@@ -96,6 +124,19 @@ class ConfigGeneratorTest {
         assertTrue(src.contains("public static void onTune(Runnable callback) {"), src);
         // No field, so a bare TURRET.P can't compile
         assertFalse(src.contains("public static final Voltage P"), src);
+    }
+
+    @Test
+    void pidGainsTunableIsOneAccessor() {
+        String src = generate("""
+                TURRET {
+                  GAINS = { _type = PidGains, kP = 40.0, kD = 0.8 }
+                  _tunables = ["GAINS"]
+                }
+                """, "");
+        assertTrue(src.contains("public static PidGains GAINS() {"), src);
+        assertTrue(src.contains("public static final Tunable<PidGains> GAINS = C.tunable(\"TURRET.GAINS\");"), src);
+        assertTrue(src.contains("import frc.utils.stormconfig.PidGains;"), src);
     }
 
     @Test

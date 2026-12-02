@@ -121,6 +121,10 @@ public final class StormConfig {
                         n -> ConfigTypes.measure(n, unit), unit);
                 return tunable;
             }
+            if (shape instanceof ConfigSchema.CompoundShape c) {
+                TunableBackend.publishCompound((Tunable<Object>) tunable, c.type());
+                return tunable;
+            }
             switch (((ConfigSchema.Scalar) shape).kind()) {
                 case BOOLEAN:
                     TunableBackend.publishBoolean((Tunable<Boolean>) tunable);
@@ -222,16 +226,21 @@ public final class StormConfig {
                 if (mac == null || mac.length != 6) {
                     continue;
                 }
-                StringBuilder sb = new StringBuilder();
-                for (byte b : mac) {
-                    sb.append(sb.length() == 0 ? "" : ":").append(String.format("%02x", b));
-                }
-                result.add(sb.toString());
+                result.add(macString(mac));
             }
         } catch (SocketException e) {
             System.out.println("Config: error reading MAC addresses: " + e.getMessage());
         }
         return result;
+    }
+
+    /** A MAC address as lowercase, colon-separated hex, the form stormconfig.robots keys are matched in. */
+    static String macString(byte[] mac) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : mac) {
+            sb.append(sb.length() == 0 ? "" : ":").append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 
     private static void addIfSet(List<String> files, String file) {

@@ -7,7 +7,10 @@ import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
 
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Pose3d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
+import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
@@ -311,6 +314,10 @@ class ConfigSchemaTest {
                 r3 = { _type = Rotation3d, roll = "10 deg", pitch = "20 deg", yaw = "30 deg" }
                 tf = { _type = Transform3d, x = 1.0, y = 2.0, z = 3.0, roll = "10 deg", pitch = "20 deg", yaw = "30 deg" }
                 traj = { _type = TrajectoryConfig, maxVelocity = "4.5 m/s", maxAcceleration = "3 m/s^2" }
+                r2 = { _type = Rotation2d, angle = "90 deg" }
+                tf2 = { _type = Transform2d, x = 0.3, y = "-10 cm", rotation = "180 deg" }
+                p3 = { _type = Pose3d, x = 1.0, y = 2.0, z = 3.0, roll = "10 deg", pitch = "20 deg", yaw = "30 deg" }
+                p3flat = { _type = Pose3d, x = 1.0, y = 2.0, z = 0.5 }
                 """, "");
         Translation2d t2 = n.get("t2");
         assertEquals(1.0, t2.getX(), 1e-9);
@@ -332,6 +339,64 @@ class ConfigSchemaTest {
         TrajectoryConfig traj = n.get("traj");
         assertEquals(4.5, traj.getMaxVelocity(), 1e-9);
         assertEquals(3.0, traj.getMaxAcceleration(), 1e-9);
+
+        Rotation2d r2 = n.get("r2");
+        assertEquals(90.0, r2.getDegrees(), 1e-9);
+
+        Transform2d tf2 = n.get("tf2");
+        assertEquals(0.3, tf2.getX(), 1e-9);
+        assertEquals(-0.1, tf2.getY(), 1e-9);
+        assertEquals(180.0, Math.abs(tf2.getRotation().getDegrees()), 1e-9);
+
+        Pose3d p3 = n.get("p3");
+        assertEquals(new Translation3d(1.0, 2.0, 3.0), p3.getTranslation());
+        assertEquals(r3, p3.getRotation());
+
+        // Angles left out are 0
+        Pose3d flat = n.get("p3flat");
+        assertEquals(new Rotation3d(), flat.getRotation());
+    }
+
+    @Test
+    void pidGainsLeftOutAreZero() {
+        StormConfig.Node n = node("G = { _type = PidGains, kP = 40, kD = 0.8 }", "");
+        assertEquals(new PidGains(40, 0, 0.8, 0, 0, 0, 0), n.get("G"));
+    }
+
+    @Test
+    void pidGainsArePlainNumbers() {
+        List<String> errors = check("G = { _type = PidGains, kP = 1.0 }", "G = { _type = PidGains, kP = \"40 V\", kQ = 1.0 }");
+        assertEquals(2, errors.size(), errors.toString());
+        assertTrue(errors.toString().contains("PidGains.kP must be a number"), errors.toString());
+        assertTrue(errors.toString().contains("unknown field 'kQ'"), errors.toString());
+    }
+
+    @Test
+    void robotFileCanChangeOneGain() {
+        ConfigProject p = twoRobots("T.G = { _type = PidGains, kP = 1.0, kD = 0.5 }", "T.G.kP = 2.0", "");
+        assertEquals(List.of(), p.checkAll(p.schema()));
+        StormConfig.Node a = new StormConfig.Node(p.merged(List.of("a.conf")), p.schema(), List.of("a.conf"));
+        assertEquals(new PidGains(2.0, 0, 0.5, 0, 0, 0, 0), a.get("T.G"));
+    }
+
+    @Test
+    void substitutionCopiesAndExtendsObjectsAndLists() {
+        String base = """
+                SHARED.ARM_GAINS = { _type = PidGains, kP = 1.0, kD = 0.5, kG = 0.3 }
+                LEFT.GAINS = ${SHARED.ARM_GAINS}
+                RIGHT.GAINS = ${SHARED.ARM_GAINS} { kP = 1.2 }
+                BASE = [1000.0, 2000.0]
+                SPEEDS = ${BASE} [3000.0]
+                """;
+        StormConfig.Node n = node(base, "");
+        assertEquals(new PidGains(1.0, 0, 0.5, 0, 0, 0, 0.3), n.get("LEFT.GAINS"));
+        assertEquals(new PidGains(1.2, 0, 0.5, 0, 0, 0, 0.3), n.get("RIGHT.GAINS"));
+        assertEquals(List.of(1000.0, 2000.0, 3000.0), n.get("SPEEDS"));
+
+        // A later file changing the shared value changes every copy
+        StormConfig.Node robot = node(base, "SHARED.ARM_GAINS.kD = 0.9");
+        assertEquals(0.9, ((PidGains) robot.get("LEFT.GAINS")).kD());
+        assertEquals(0.9, ((PidGains) robot.get("RIGHT.GAINS")).kD());
     }
 
     @Test
@@ -352,15 +417,16 @@ class ConfigSchemaTest {
     // ---------------------------------------------------------------- dashboard tunables
 
     // One key per line: schema order is line order
-    private static final String TUNABLE_BASE = "T {\nP = \"40 V\"\nD = 0.8\nON = true\nPOSE { _type = Pose2d, x = 1.0, y = 2.0 }\n}\n";
+    private static final String TUNABLE_BASE = "T {\nP = \"40 V\"\nD = 0.8\nON = true\nPOSE { _type = Pose2d, x = 1.0, y = 2.0 }\n"
+            + "GAINS { _type = PidGains, kP = 1.0 }\n}\n";
 
     @Test
     void tunablesListIsNotAValueAndComesOutInSchemaOrder() {
-        ConfigProject p = twoRobots(TUNABLE_BASE + "T._tunables = [\"ON\", \"P\"]", "", "");
+        ConfigProject p = twoRobots(TUNABLE_BASE + "T._tunables = [\"GAINS\", \"ON\", \"P\"]", "", "");
         ObjectShape schema = p.schema();
         assertFalse(schema.fields().get("T") instanceof ObjectShape t && t.fields().containsKey("_tunables"));
         assertEquals(List.of(), p.checkAll(schema));
-        assertEquals(Map.of("T", List.of("P", "ON")), p.tunables(schema));
+        assertEquals(Map.of("T", List.of("P", "ON", "GAINS")), p.tunables(schema));
     }
 
     @Test
@@ -375,7 +441,8 @@ class ConfigSchemaTest {
         ConfigProject p = twoRobots(TUNABLE_BASE + "T._tunables = [\"Q\", \"POSE\"]\n_tunables = [\"T\"]", "", "");
         ConfigSchemaException e = assertThrows(ConfigSchemaException.class, () -> p.tunables(p.schema()));
         assertTrue(e.getMessage().contains("T has no value Q"), e.getMessage());
-        assertTrue(e.getMessage().contains("POSE is Pose2d"), e.getMessage());
+        assertTrue(e.getMessage().contains("POSE is Pose2d; tunables can be boolean, int, double, String, a unit type like \"40 V\", or PidGains"),
+                e.getMessage());
         assertTrue(e.getMessage().contains("goes inside a section"), e.getMessage());
     }
 
@@ -406,12 +473,20 @@ class ConfigSchemaTest {
     }
 
     @Test
+    void robotMacKeysMatchInAnyCase() {
+        ConfigSchema.Meta meta = ConfigSchema.meta(parse("stormconfig.robots { \"00:80:2F:35:54:A0\" = \"a.conf\" }"));
+        String mac = StormConfig.macString(new byte[] {0x00, (byte) 0x80, 0x2f, 0x35, 0x54, (byte) 0xa0});
+        assertEquals("00:80:2f:35:54:a0", mac);
+        assertEquals("a.conf", meta.robots().get(mac));
+    }
+
+    @Test
     void deployedConfigFilesPass() {
         File dir = new File("src/main/deploy");
         ConfigProject p = new ConfigProject(name -> ConfigFactory.parseFile(new File(dir, name)));
         ObjectShape schema = p.schema();
         assertEquals(List.of(), p.checkAll(schema));
-        assertEquals(List.of("TURRET_P", "TURRET_I", "TURRET_D", "TURRET_S", "TURRET_V", "TURRET_A"), p.tunables(schema).get("TURRET"));
+        assertEquals(List.of("GAINS"), p.tunables(schema).get("TURRET"));
 
         // Prismarine sets every section, so no section of Constants would fail on it
         List<String> sim = List.of("prismarine.conf", "prismarine.sim.conf");

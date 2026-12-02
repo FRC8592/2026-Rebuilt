@@ -8,6 +8,7 @@ import com.typesafe.config.ConfigUtil;
 import com.typesafe.config.ConfigValue;
 import com.typesafe.config.ConfigValueType;
 
+import frc.utils.stormconfig.ConfigSchema.CompoundShape;
 import frc.utils.stormconfig.ConfigSchema.ConfigSchemaException;
 import frc.utils.stormconfig.ConfigSchema.MeasureShape;
 import frc.utils.stormconfig.ConfigSchema.Meta;
@@ -231,9 +232,11 @@ public final class ConfigProject {
             String at = ConfigSchema.where(d.at()) + " " + d.section() + "." + ConfigSchema.TUNABLES_KEY + ": ";
             if (shape == null) {
                 errors.add(at + d.section() + " has no value " + d.name());
-            } else if (!(shape instanceof MeasureShape || shape instanceof Scalar s && s.kind() != ScalarKind.LONG)) {
+            } else if (!(shape instanceof MeasureShape || shape instanceof Scalar s && s.kind() != ScalarKind.LONG
+                    || shape instanceof CompoundShape c && c.type().tunable())) {
                 errors.add(at + d.name() + " is " + shape.describe()
-                        + "; tunables can be boolean, int, double, String or a unit type like \"40 V\"");
+                        + "; tunables can be boolean, int, double, String, a unit type like \"40 V\", or "
+                        + String.join(", ", ConfigTypes.tunableCompoundTypeNames()));
             } else {
                 bySection.computeIfAbsent(d.section(), k -> new HashSet<>()).add(d.name());
             }
