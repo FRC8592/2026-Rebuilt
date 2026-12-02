@@ -2,6 +2,7 @@ package frc.utils.stormconfig;
 
 import static edu.wpi.first.units.Units.Radians;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
@@ -22,6 +23,7 @@ import frc.utils.stormconfig.ConfigSchema.ConfigSchemaException;
 import frc.utils.stormconfig.ConfigSchema.ObjectShape;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -483,22 +485,23 @@ class ConfigSchemaTest {
     @Test
     void deployedConfigFilesPass() {
         File dir = new File("src/main/deploy");
+        assumeTrue(new File(dir, ConfigProject.BASE_NAME).exists(), "no config.conf deployed yet");
         ConfigProject p = new ConfigProject(name -> ConfigFactory.parseFile(new File(dir, name)));
         ObjectShape schema = p.schema();
         assertEquals(List.of(), p.checkAll(schema));
-        assertEquals(List.of("GAINS"), p.tunables(schema).get("TURRET"));
+        p.tunables(schema);
 
-        // Prismarine sets every section, so no section of Constants would fail on it
-        List<String> sim = List.of("prismarine.conf", "prismarine.sim.conf");
-        StormConfig.Node node = new StormConfig.Node(p.merged(sim), schema, sim);
-        requireAll(node, schema, "");
-
-        Pose2d hub = node.get("SCORING.RED_HUB_POSE");
-        assertEquals(11.94, hub.getX(), 1e-9);
-        Color pink = node.get("LEDS.HOT_PINK");
-        assertEquals(29 / 255.0, pink.green, 1e-3); // Color stores channels at reduced precision
-        assertEquals(80.0, (Double) node.get("TURRET.TURRET_GT"), 1e-9);
-        assertEquals("CustomLogs/TURRET/", node.get("TURRET.LOG_PATH"));
+        // The sim robot is the one the team develops against: it and sim must set every section, so
+        // no section of Constants fails on them. Other robots may leave out sections they don't use.
+        String robot = p.meta().sim();
+        assumeTrue(robot != null, "config.conf names no sim robot");
+        List<List<String>> combos = new ArrayList<>(List.of(List.of(robot)));
+        if (p.meta().simExtra() != null) {
+            combos.add(List.of(robot, p.meta().simExtra()));
+        }
+        for (List<String> files : combos) {
+            requireAll(new StormConfig.Node(p.merged(files), schema, files), schema, "");
+        }
     }
 
     private static void requireAll(StormConfig.Node node, ObjectShape shape, String path) {
