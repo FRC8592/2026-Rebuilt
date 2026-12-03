@@ -1,7 +1,4 @@
 package frc.robot.helpers;
-
-import java.lang.reflect.Field;
-
 import org.littletonrobotics.junction.Logger;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.configs.ParentConfiguration;
@@ -51,7 +48,6 @@ public class TalonFXControl {
         motorPIDSlot1Configs = new Slot1Configs();
         motorPIDSlot2Configs = new Slot2Configs();
         
-
         motorCurrentLimit = new CurrentLimitsConfigs();
 
         motor.set(0);
@@ -148,27 +144,15 @@ public class TalonFXControl {
      * @param kA
      * @param slot
      */
-    public void setPID(double kP, double kI, double kD, double kS, double kV, double kA, int slot){
-        if (slot == 0){
-            motorPIDSlot0Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKS(kS)
-                .withKV(kV).withKA(kA);
-            motorConfig.withSlot0(motorPIDSlot0Configs);
-        }
-
-        else if (slot == 1){
-            motorPIDSlot1Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKS(kS)
-                .withKV(kV).withKA(kA);
-            motorConfig.withSlot1(motorPIDSlot1Configs);
-        }
-
-        else if (slot == 2){
-            motorPIDSlot2Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKS(kS)
-                .withKV(kV).withKA(kA);
-            motorConfig.withSlot2(motorPIDSlot2Configs);
-        }
+    public void setPID(double kP, double kI, double kD, double kS, double kV, double kA, int slot) throws ReflectiveOperationException{
+        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+        var classa = slotObj.getClass();
+        classa.getField("kP").setDouble(slotObj, kP);
+        classa.getField("kI").setDouble(slotObj, kI);
+        classa.getField("kD").setDouble(slotObj, kD);
+        classa.getField("kS").setDouble(slotObj, kS);
+        classa.getField("kV").setDouble(slotObj, kV);
+        classa.getField("kA").setDouble(slotObj, kA);
     }
 
     /**
@@ -179,48 +163,24 @@ public class TalonFXControl {
      * @param kV
      * @param slot
      */
-    public void setPID(double kP, double kI, double kD, double kV, int slot){
-        if (slot == 0){
-            motorPIDSlot0Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKV(kV);
-            motorConfig.withSlot0(motorPIDSlot0Configs);
-        }
-
-        else if (slot == 1){
-            motorPIDSlot1Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKV(kV);
-            motorConfig.withSlot1(motorPIDSlot1Configs);
-        }
-
-        else if (slot == 2){
-            motorPIDSlot2Configs.withKP(kP).withKI(kI)
-                .withKD(kD).withKV(kV);
-            motorConfig.withSlot2(motorPIDSlot2Configs);
-        }
-    }
-    public void tuningPID(int slot){
-        ParentConfiguration config = getConfigForSlot(slot);
-        SmartDashboard.putNumber(motorName + "P" , getSafeValue(config, "kP"));
-        SmartDashboard.putNumber(motorName + "I" ,motorPIDSlot0Configs.kI);
-        SmartDashboard.putNumber(motorName + "D" ,motorPIDSlot0Configs.kD);
-        SmartDashboard.putNumber(motorName + "S" ,motorPIDSlot0Configs.kS);
-        SmartDashboard.putNumber(motorName + "V" ,motorPIDSlot0Configs.kV);
-        SmartDashboard.putNumber(motorName + "A" ,motorPIDSlot0Configs.kA);
+    public void setPID(double kP, double kI, double kD, double kV, int slot) throws ReflectiveOperationException{
+        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+        var classa = slotObj.getClass();
+        classa.getField("kP").setDouble(slotObj, kP);
+        classa.getField("kI").setDouble(slotObj, kI);
+        classa.getField("kD").setDouble(slotObj, kD);
+        classa.getField("kV").setDouble(slotObj, kV);
     }
 
-    private ParentConfiguration getConfigForSlot(int slot) {
-        //TODO - switch
-    }
-
-    private double getSafeValue(ParentConfiguration config, String fieldName) {
-        try{
-            Field field = config.getClass().getField(fieldName);
-            return (double) field.get(config);
-        }
-        catch (Exception e) {
-            //tODO - log or something?
-            return 0;
-        }
+    public void tuningPID(int slot) throws ReflectiveOperationException{
+        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+        var classa = slotObj.getClass();
+        SmartDashboard.putNumber(motorName + "P" , classa.getField("kP").getDouble(classa));
+        SmartDashboard.putNumber(motorName + "I" , classa.getField("kI").getDouble(classa));
+        SmartDashboard.putNumber(motorName + "D" , classa.getField("kD").getDouble(classa));
+        SmartDashboard.putNumber(motorName + "S" , classa.getField("kS").getDouble(classa));
+        SmartDashboard.putNumber(motorName + "V" , classa.getField("kV").getDouble(classa));
+        SmartDashboard.putNumber(motorName + "A" , classa.getField("kA").getDouble(classa));
     }
 
     /**
