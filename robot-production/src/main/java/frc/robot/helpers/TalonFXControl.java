@@ -9,12 +9,9 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.units.measure.Current;
-
-
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-
 import com.ctre.phoenix6.controls.*;
 
 public class TalonFXControl {
@@ -151,15 +148,19 @@ public class TalonFXControl {
      * @param kA
      * @param slot
      */
-    public void setPID(double kP, double kI, double kD, double kS, double kV, double kA, int slot) throws ReflectiveOperationException{
-        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
-        var classa = slotObj.getClass();
-        classa.getField("kP").setDouble(slotObj, kP);
-        classa.getField("kI").setDouble(slotObj, kI);
-        classa.getField("kD").setDouble(slotObj, kD);
-        classa.getField("kS").setDouble(slotObj, kS);
-        classa.getField("kV").setDouble(slotObj, kV);
-        classa.getField("kA").setDouble(slotObj, kA);
+    public void setPID(double kP, double kI, double kD, double kS, double kV, double kA, int slot){
+        try{        
+            Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+            var classa = slotObj.getClass();
+            classa.getField("kP").setDouble(slotObj, kP);
+            classa.getField("kI").setDouble(slotObj, kI);
+            classa.getField("kD").setDouble(slotObj, kD);
+            classa.getField("kS").setDouble(slotObj, kS);
+            classa.getField("kV").setDouble(slotObj, kV);
+            classa.getField("kA").setDouble(slotObj, kA);
+        }catch(ReflectiveOperationException e){
+            System.out.println("No such slot");
+        }
     }
 
     /**
@@ -171,24 +172,32 @@ public class TalonFXControl {
      * @param kV
      * @param slot
      */
-    public void setPID(double kP, double kI, double kD, double kV, int slot) throws ReflectiveOperationException{
-        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
-        var classa = slotObj.getClass();
-        classa.getField("kP").setDouble(slotObj, kP);
-        classa.getField("kI").setDouble(slotObj, kI);
-        classa.getField("kD").setDouble(slotObj, kD);
-        classa.getField("kV").setDouble(slotObj, kV);
+    public void setPID(double kP, double kI, double kD, double kV, int slot){
+        try{
+            Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+            var classa = slotObj.getClass();
+            classa.getField("kP").setDouble(slotObj, kP);
+            classa.getField("kI").setDouble(slotObj, kI);
+            classa.getField("kD").setDouble(slotObj, kD);
+            classa.getField("kV").setDouble(slotObj, kV);
+        }catch(ReflectiveOperationException e){
+            System.out.println("No such slot");
+        }
     }
 
-    public void tuningPID(int slot) throws ReflectiveOperationException{
-        Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
-        var classa = slotObj.getClass();
-        SmartDashboard.putNumber(motorName + "P" , classa.getField("kP").getDouble(classa));
-        SmartDashboard.putNumber(motorName + "I" , classa.getField("kI").getDouble(classa));
-        SmartDashboard.putNumber(motorName + "D" , classa.getField("kD").getDouble(classa));
-        SmartDashboard.putNumber(motorName + "S" , classa.getField("kS").getDouble(classa));
-        SmartDashboard.putNumber(motorName + "V" , classa.getField("kV").getDouble(classa));
-        SmartDashboard.putNumber(motorName + "A" , classa.getField("kA").getDouble(classa));
+    public void tuningPID(int slot){
+        try{
+            Object slotObj = motorConfig.getClass().getField("Slot" + slot).get(motorConfig);
+            var classa = slotObj.getClass();
+            SmartDashboard.putNumber(motorName + "P" , classa.getField("kP").getDouble(classa));
+            SmartDashboard.putNumber(motorName + "I" , classa.getField("kI").getDouble(classa));
+            SmartDashboard.putNumber(motorName + "D" , classa.getField("kD").getDouble(classa));
+            SmartDashboard.putNumber(motorName + "S" , classa.getField("kS").getDouble(classa));
+            SmartDashboard.putNumber(motorName + "V" , classa.getField("kV").getDouble(classa));
+            SmartDashboard.putNumber(motorName + "A" , classa.getField("kA").getDouble(classa));
+        }catch(ReflectiveOperationException e){
+            System.out.println("No such slot");
+        }
     }
 
     /**

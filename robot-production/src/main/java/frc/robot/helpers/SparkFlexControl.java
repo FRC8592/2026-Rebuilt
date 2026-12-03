@@ -253,8 +253,4 @@ public class SparkFlexControl {
         Logger.recordOutput(logPath +  motorName + "/" +  "Voltage", getVoltage());
         Logger.recordOutput(logPath +  motorName + "/" +  "Current", getCurrent());
     }
-
-
-
-    
 }

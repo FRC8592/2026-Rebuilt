@@ -26,8 +26,7 @@ public class Turret extends SubsystemBase {
         E1 = new DutyCycleEncoder(0, 360, TURRET.E1_OFFSET.in(Degrees));
         E2 = new DutyCycleEncoder(1, 360, TURRET.E2_OFFSET.in(Degrees));
 
-        turretMotor = new TalonFXControl(TURRET.TURRET_MOTOR_CAN_ID, false);
-        turretMotor.createSlot0();
+        turretMotor = new TalonFXControl(TURRET.TURRET_MOTOR_CAN_ID, false, "turretMotor");
 
         turretMotor.overrideBrakeDurNeutral(true);
         turretMotor.inverted(InvertedValue.Clockwise_Positive);

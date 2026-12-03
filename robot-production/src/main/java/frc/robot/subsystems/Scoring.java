@@ -42,7 +42,7 @@ public class Scoring extends SubsystemBase {
      * 
      * @param swerve Newton swerve drive object
      */
-    public Scoring(Swerve swerve, LEDs leds) {
+    public Scoring(Swerve swerve, LEDs leds){
         this.swerve = swerve;
         this.leds = leds;
 

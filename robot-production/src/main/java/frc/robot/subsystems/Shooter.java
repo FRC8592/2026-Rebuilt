@@ -32,7 +32,7 @@ public class Shooter extends SubsystemBase {
      * Display PID Values on SmartDashboard
      * Set the current limit of the shooter motor
      */
-    public Shooter() {
+    public Shooter(){
         /**
          * Flywheel and Backwheel Motor initialization and their respective configurations
          */
@@ -42,10 +42,6 @@ public class Shooter extends SubsystemBase {
         /**
          * Shooter PID Tuning Configuration and Constants
          */
-        
-        leftMotor.createSlot0();
-        leftMotor.createSlot1();
-        leftMotor.createSlot2();
 
         leftMotor.setPID(SHOOTER.SHOOTER_P, SHOOTER.SHOOTER_I, SHOOTER.SHOOTER_D, SHOOTER.SHOOTER_S, SHOOTER.SHOOTER_V_SHORT, SHOOTER.SHOOTER_A, 0);
         leftMotor.setPID(SHOOTER.SHOOTER_P, SHOOTER.SHOOTER_I, SHOOTER.SHOOTER_D, SHOOTER.SHOOTER_S, SHOOTER.SHOOTER_V_MEDIUM, SHOOTER.SHOOTER_A, 1);
@@ -165,7 +161,7 @@ public class Shooter extends SubsystemBase {
      * 
      * Thus, this method is called in disabledPeriodic() within Robot.java.
      */
-    public void updatePID() {
+    public void updatePID(){
         double SP_NEW = SmartDashboard.getNumber("sP", SHOOTER.SHOOTER_P);
         double SI_NEW = SmartDashboard.getNumber("sI", SHOOTER.SHOOTER_I);
         double SD_NEW = SmartDashboard.getNumber("sD", SHOOTER.SHOOTER_D);
