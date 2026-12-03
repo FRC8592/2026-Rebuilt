@@ -14,7 +14,9 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
+import edu.wpi.first.net.WebServer;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
@@ -97,6 +99,8 @@ public class Robot extends LoggedRobot {
     m_robotContainer = new RobotContainer();
     SmartDashboard.putNumber(TELOP_TIME_KEY, 0);
     SmartDashboard.putNumber(AUTO_TIME_KEY, 0);
+
+    WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
 
   }
 
