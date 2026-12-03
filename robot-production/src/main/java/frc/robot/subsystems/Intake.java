@@ -6,7 +6,6 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.CodeConstants;
 import frc.robot.Constants.INTAKE;
 import frc.robot.helpers.SparkFlexControl;
 import frc.robot.helpers.TalonFXControl;

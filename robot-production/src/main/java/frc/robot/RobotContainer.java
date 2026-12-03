@@ -87,9 +87,9 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
     leds = new LEDs();
     swerve = new Swerve(drivetrain);
     scoring = new Scoring(swerve, leds);
-    visionBack = new Vision(VISION.CAMERA_NAME_BACK, CodeConstants.VISION.CAMERA_OFFSETS_BACK);
-    visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, CodeConstants.VISION.CAMERA_OFFSETS_RIGHT);
-    visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, CodeConstants.VISION.CAMERA_OFFSETS_LEFT);
+    visionBack = new Vision(VISION.CAMERA_NAME_BACK, VISION.CAMERA_OFFSETS_BACK);
+    visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, VISION.CAMERA_OFFSETS_RIGHT);
+    visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, VISION.CAMERA_OFFSETS_LEFT);
 
     odometryUpdatesBack = new OdometryUpdates(visionBack, swerve);
     odometryUpdatesLeft = new OdometryUpdates(visionLeft, swerve);
@@ -180,12 +180,9 @@ HEADING_LOCK.whileTrue(
     INTAKE_RETRACT.onTrue(scoring.intake.retractIntakeCommand())
         .onFalse(scoring.intake.stopExtendCommand());
 
-    // TODO: Test binding to put swerve wheels into an "X" pattern to resist being
-    // pushed around.
     LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
 
-    // ENABLE_TRACKING start turret tracking and shooter wheels. It operates as a
-    // toggle.
+    // ENABLE_TRACKING start turret tracking and shooter wheels. It operates as a toggle.
     ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
 
     SHOOT.onTrue(scoring.indexer.runIndexerCommand()).onFalse(scoring.indexer.stopCommand());
@@ -195,12 +192,6 @@ HEADING_LOCK.whileTrue(
 
     MANUAL_OVERRIDE.onTrue(scoring.overrideTrackingCommand());
 
-    // SNAP_TO.onTrue(swerve.runOnce(() -> swerve.snapToAngle(new Rotation2d(90))));
-
-    // SHOOT_SQUEEZE.onTrue(scoring.indexer.runIndexerCommand().andThen(Commands.waitSeconds(3))
-    //     .andThen(scoring.intake.retractWithRollersCommand()).andThen(Commands.waitSeconds(3))
-    //     .andThen(scoring.intake.stopRollerCommand()).andThen(scoring.intake.stopExtendCommand())
-    //     .andThen(scoring.indexer.stopCommand()));
 
     INCREASE_RPM.onTrue(scoring.increaseRPMCommand());
     DECREASE_RPM.onTrue(scoring.decreaseRPMCommand());
