@@ -70,7 +70,7 @@ public class Swerve extends SubsystemBase {
                                                                                             // robot
                                                                                             // to a
         SmartDashboard.putNumber("DRIVE PERCENTAGE", 1.0);
-        SmartDashboard.putBoolean("DRIVE ENABLED", true);
+        SmartDashboard.putBoolean("CUT ENABLED", true);
                                                                                             // heading
         snapToController.enableContinuousInput(-Math.PI, Math.PI); // makes -pi and pi friendly
                                                                    // neighbors :)
@@ -424,17 +424,16 @@ public void driveAtHeading(ChassisSpeeds speeds) {
         // (translateY, translateX, rotate)
         //double percent = 0.60;
         //SmartDashboard.putNumber("DRIVE PERCENTAGE", percent);
-        double percent = 1.0;
-        boolean enabled = false;
-        SmartDashboard.getBoolean("DRIVE ENABLED", enabled);
-        if (enabled) {
-            SmartDashboard.getNumber("DRIVE PERCENTAGE", percent);
+        double percent = 0.0;
+        if (SmartDashboard.getBoolean("CUT ENABLED", true)) {
+            percent = SmartDashboard.getNumber("DRIVE PERCENTAGE", percent);
         }
 
-        //SmartDashboard.putNumber("READ DRIVER PERCENTAGE", percent);
-        Logger.recordOutput("DRIVE PERCENTAGE", percent);
+        else {
+            percent = 2.0;
+        }
 
-        if (Math.hypot(rawX, rawY) > percent) {
+        if (Math.hypot(rawX, rawY) >= percent) {
             driveTranslateX = 0.0;
             driveTranslateY = 0.0;
         }
