@@ -6,6 +6,9 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
 import frc.robot.subsystems.IntakeState.Rollers.RollerState;
 
+// NOT BEING IMPLEMENTED
+
+
 public class Intake2 extends SubsystemBase{
     private Extension extension;
     private Rollers rollers;
@@ -53,21 +56,27 @@ public class Intake2 extends SubsystemBase{
             case IDLE_OUT:
                 extension.setWantedState(ExtensionState.OUT);
                 rollers.setWantedState(RollerState.STOP);
+                break;
             case IDLE_IN:
                 extension.setWantedState(ExtensionState.IN);
                 rollers.setWantedState(RollerState.STOP);
+                break;
             case OUT_INTAKE:
                 extension.setWantedState(ExtensionState.OUT);
                 rollers.setWantedState(RollerState.FORWARD);
+                break;
             case IN_INTAKE:
                 extension.setWantedState(ExtensionState.IN);
                 rollers.setWantedState(RollerState.FORWARD);
+                break;
             case OUT_OUTTAKE:
                 extension.setWantedState(ExtensionState.OUT);
                 rollers.setWantedState(RollerState.REVERSE);
+                break;
             case STOP:
                 extension.setWantedState(ExtensionState.STOP);
                 rollers.setWantedState(RollerState.STOP);
+                break;
 
 
         }

@@ -2,10 +2,11 @@ package frc.robot.subsystems.IntakeState;
 
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants.INTAKE;
 import frc.robot.helpers.SparkFlexControl;
-import frc.robot.subsystems.IntakeState.Intake2.IntakeState;
 
 public class Extension extends SubsystemBase{
 
@@ -51,12 +52,19 @@ public class Extension extends SubsystemBase{
         switch (currentState) {
             case IN:
                 extendMotor.setPosition(INTAKE.EXTEND_SOFT_LIMIT);
+                break;
             case OUT:
                 extendMotor.setPosition(INTAKE.EXTEND_ROTATIONS);
+                break;
             case STOP:
                 extendMotor.setVoltage(0);
+                break;
 
         }
+    }
+
+    public Command setWantedStateCommand(ExtensionState wantedState){
+        return Commands.runOnce(() -> setWantedState(wantedState));
     }
 
     @Override

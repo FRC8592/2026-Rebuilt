@@ -1,37 +1,44 @@
 package frc.robot.commands.Intake;
 
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.subsystems.IntakeState.Intake2.IntakeState;
-import frc.robot.subsystems.IntakeState.Intake2;
+import frc.robot.subsystems.IntakeState.Rollers.RollerState;
+import frc.robot.subsystems.IntakeState.Rollers;
+import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
+import frc.robot.subsystems.IntakeState.Extension;
 
 public class SqueezeShootCommand extends Command{
-    private final Intake2 intake;
+    private final Extension extension;
+    private final Rollers rollers;
     private boolean retracting;
 
-    public SqueezeShootCommand(Intake2 intake) {
-        this.intake = intake;
+    public SqueezeShootCommand(Extension extension, Rollers rollers){
+        this.extension = extension;
+        this.rollers = rollers;
+        addRequirements(extension, rollers);
     }
 
     @Override
     public void initialize() {
+        extension.setWantedState(ExtensionState.IN);
+        rollers.setWantedState(RollerState.FORWARD);
         retracting = true;
-        intake.setWantedState(IntakeState.IN_INTAKE);
     }
 
     @Override
     public void execute() {
-        if(retracting && intake.isExtensionIn()){
+        if(retracting && extension.isIn()){
+            extension.setWantedState(ExtensionState.OUT);
             retracting = false;
-            intake.setWantedState(IntakeState.OUT_INTAKE);
-        } else if(!retracting && intake.isExtensionOut()){
+        } else if(!retracting && extension.isOut()){
+            extension.setWantedState(ExtensionState.IN);
             retracting = true;
-            intake.setWantedState(IntakeState.IN_INTAKE);
         }
     }
 
     @Override
     public void end(boolean interrupted) {
-        intake.setWantedState(IntakeState.IDLE_IN);
+        extension.setWantedState(ExtensionState.STOP);
+        rollers.setWantedState(RollerState.STOP);
     }
 
     @Override
