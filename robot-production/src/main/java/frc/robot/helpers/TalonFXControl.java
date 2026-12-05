@@ -2,7 +2,6 @@ package frc.robot.helpers;
 
 import org.littletonrobotics.junction.Logger;
 
-import com.apple.eawt.event.GestureAdapter;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
