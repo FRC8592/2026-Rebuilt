@@ -13,8 +13,6 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.config.MAXMotionConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
-import edu.wpi.first.wpilibj.motorcontrol.Spark;
-
 import com.revrobotics.spark.config.SparkFlexConfig;
 
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -25,7 +23,7 @@ public class SparkFlexControl {
     private SparkClosedLoopController motorController;
     private RelativeEncoder motorEncoder;
     private String motorName;
-    private boolean motorConnection = motorConnected();
+    private boolean motorEnabled;
 
     /**
      * @param canId motor Can ID
@@ -35,33 +33,33 @@ public class SparkFlexControl {
      */
     public SparkFlexControl(int canId, boolean coastMode){
         motor = new SparkFlex(canId, MotorType.kBrushless);
-        motorConfig = new SparkFlexConfig();
-        motorController = motor.getClosedLoopController();
-        motorEncoder = motor.getEncoder();
 
-        if (coastMode){
-            motorConfig.idleMode(IdleMode.kCoast);
+        motorEnabled = motor.getLastError() == REVLibError.kOk;
+        if (motorEnabled){
+            motorConfig = new SparkFlexConfig();
+            motorController = motor.getClosedLoopController();
+            motorEncoder = motor.getEncoder();
+
+            if (coastMode){
+                motorConfig.idleMode(IdleMode.kCoast);
+            }
+            else{
+                motorConfig.idleMode(IdleMode.kBrake);
+            }
+
+            motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+            motor.set(0);
+
+            this.motorName = motorName;
+
+            SmartDashboard.putBoolean("SparkFlex Enabled", motorEnabled);
+            SmartDashboard.getBoolean("SparkFlex Enabled", false);
         }
-        else{
-            motorConfig.idleMode(IdleMode.kBrake);
-        }
-
-        motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-
-        motor.set(0);
-
-        this.motorName = motorName;
-
-        SmartDashboard.putBoolean("SparkFlex Enabled", motorConnection);
-        SmartDashboard.getBoolean("SparkFlex Enabled", false);
     }
 
-    public boolean motorConnected() {
-        boolean motorIsConnected = motor.getLastError() == REVLibError.kOk;
-            if (!motorIsConnected) {
-                motorIsConnected = false;
-            }
-        return motorIsConnected;
+    public boolean getEnabled() {
+        return motorEnabled;
     }
 
     /**
@@ -69,7 +67,7 @@ public class SparkFlexControl {
      * sets motor velocity
      */
     public void setVelocity(double RPM){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorController.setSetpoint(RPM, ControlType.kVelocity, ClosedLoopSlot.kSlot0);
         }
     }
@@ -79,7 +77,7 @@ public class SparkFlexControl {
      * @param rotations
      */
     public void setPosition(double rotations){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorController.setSetpoint(rotations, ControlType.kPosition, ClosedLoopSlot.kSlot0);
         }
     }
@@ -89,7 +87,7 @@ public class SparkFlexControl {
      * @param voltage
      */
     public void setVoltage(double voltage){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorController.setSetpoint(voltage, ControlType.kVoltage, ClosedLoopSlot.kSlot0);
         }
     }
@@ -99,7 +97,7 @@ public class SparkFlexControl {
      * @param power
      */
     public void setPercentOutput(double power){
-        if (motorConnection) {
+        if (motorEnabled) {
             motor.set(power);
         }
     }
@@ -108,7 +106,7 @@ public class SparkFlexControl {
      * makes motor stop by setting speed to 0
      */
     public void stop(){
-        if (motorConnection) {
+        if (motorEnabled) {
             motor.set(0);
         }
     }
@@ -125,7 +123,7 @@ public class SparkFlexControl {
      * @param allowedError
      */
     public void setPIDF(double kP, double kI, double kD, double kS, double kV, double kA, double kG, double allowedError){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.closedLoop.p(kP).i(kI).d(kD);
 
             motorConfig.closedLoop.feedForward.kS(kS).kV(kV).kA(kA).kG(kG);
@@ -143,7 +141,7 @@ public class SparkFlexControl {
      * @param kD
      */
     public void setPIDF(double kP, double kI, double kD){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.closedLoop.p(kP).i(kI).d(kD);
 
             motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
@@ -157,7 +155,7 @@ public class SparkFlexControl {
      * @param allowedError
      */
     public void setTrapezoidalMotionMagicPosition(double maxVelocity, double maxAcceleration, double allowedError){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.closedLoop.maxMotion.positionMode(MAXMotionConfig.MAXMotionPositionMode.kMAXMotionTrapezoidal)
             .cruiseVelocity(maxVelocity)
             .maxAcceleration(maxAcceleration)
@@ -173,7 +171,7 @@ public class SparkFlexControl {
      * @param allowedError
      */
      public void smartMotion(double maxVelocity, double maxAcceleration, double allowedError){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.closedLoop.maxMotion.cruiseVelocity(maxVelocity);
             motorConfig.closedLoop.maxMotion.maxAcceleration(maxAcceleration);
             motorConfig.closedLoop.maxMotion.allowedProfileError(allowedError);
@@ -186,7 +184,7 @@ public class SparkFlexControl {
      * makes motor inverted
      */
     public void setInverted(){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.inverted(true);
         }
     }
@@ -195,7 +193,7 @@ public class SparkFlexControl {
      * @return motor velocity
      */
     public double getVelocity(){
-        if (motorConnection) {
+        if (motorEnabled) {
             return motorEncoder.getVelocity();
         }
         else {
@@ -207,7 +205,7 @@ public class SparkFlexControl {
      * @return motor position
      */
     public double getPosition(){
-        if (motorConnection) {
+        if (motorEnabled) {
             return motorEncoder.getPosition();
         }
         else {
@@ -219,7 +217,7 @@ public class SparkFlexControl {
      * @return gets position in ticks
      */
     public double getTicks(){
-        if (motorConnection) {
+        if (motorEnabled) {
             return motorEncoder.getPosition()*4096;
         }
         else {
@@ -231,7 +229,7 @@ public class SparkFlexControl {
      * @return voltage
      */
     public double getVoltage(){
-        if (motorConnection) {
+        if (motorEnabled) {
             return motor.getBusVoltage();
         }
         else {
@@ -243,7 +241,7 @@ public class SparkFlexControl {
      * @return gets current output
      */
     public double getCurrent(){
-        if (motorConnection) {
+        if (motorEnabled) {
             return motor.getOutputCurrent();
         }
         else {
@@ -257,7 +255,7 @@ public class SparkFlexControl {
      * @param inverted
      */
     public void setFollower(SparkFlexControl motorToFollow, boolean inverted){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.follow(motorToFollow.motor, inverted);
 
             motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
@@ -269,7 +267,7 @@ public class SparkFlexControl {
      * @param forwardRotations
      */
     public void setForwardSoftLimit(double forwardRotations){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.softLimit.forwardSoftLimit(forwardRotations).forwardSoftLimitEnabled(true);
 
             motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
@@ -281,7 +279,7 @@ public class SparkFlexControl {
      * @param reverseRotations
      */
     public void setReverseSoftLimit(double reverseRotations){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.softLimit.reverseSoftLimit(reverseRotations).reverseSoftLimitEnabled(true);
         
             motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
@@ -293,7 +291,7 @@ public class SparkFlexControl {
      * @param currentLimit
      */
     public void setCurrentLimit(double currentLimit){
-        if (motorConnection) {
+        if (motorEnabled) {
             motorConfig.secondaryCurrentLimit(currentLimit);
 
             motor.configure(motorConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
@@ -301,16 +299,12 @@ public class SparkFlexControl {
     }
 
     public void motorLogging(String logPath){
-        if (motorConnection) {
+        if (motorEnabled) {
             Logger.recordOutput(logPath + motorName + " RPM", getVelocity());
             Logger.recordOutput(logPath + motorName + " Rotations", getPosition());
             Logger.recordOutput(logPath + motorName + " Ticks", getTicks());
             Logger.recordOutput(logPath + motorName + " Voltage", getVoltage());
             Logger.recordOutput(logPath + motorName + " Voltage", getCurrent());
-    }
-    }
-
-
-
-    
+        }
+    }  
 }
