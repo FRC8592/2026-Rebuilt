@@ -48,7 +48,6 @@ public class Intake2 extends SubsystemBase{
             case OUT_OUTTAKE -> IntakeState.OUT_OUTTAKE;
             case STOP -> IntakeState.STOP;
         };
-
     }
 
     private void applyState(){

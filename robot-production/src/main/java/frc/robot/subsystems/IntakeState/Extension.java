@@ -17,7 +17,7 @@ public class Extension extends SubsystemBase{
     public Extension(){
         extendMotor = new SparkFlexControl(INTAKE.INTAKE_EXTEND_CAN_ID, true, "intakeExtendMotor");
 
-        extendMotor.setCurrentLimit(INTAKE.EXTEND_CURRENT_LIMIT);
+        extendMotor.setCurrentLimit(INTAKE.EXTEND_CURRENT_LIMIT); 
 
         extendMotor.setPIDF(INTAKE.INTAKE_EXTEND_P, INTAKE.INTAKE_EXTEND_I, INTAKE.INTAKE_EXTEND_D);
         extendMotor.smartMotion(INTAKE.CRUISE_VELOCITY,INTAKE.MAX_ACCELERATION,10);
