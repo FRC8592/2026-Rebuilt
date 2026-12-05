@@ -17,12 +17,15 @@ import edu.wpi.first.wpilibj.motorcontrol.Spark;
 
 import com.revrobotics.spark.config.SparkFlexConfig;
 
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+
 public class SparkFlexControl {
     private SparkFlex motor;
     private SparkFlexConfig motorConfig;
     private SparkClosedLoopController motorController;
     private RelativeEncoder motorEncoder;
     private String motorName;
+    private boolean motorConnection = motorConnected();
 
     /**
      * @param canId motor Can ID
@@ -48,6 +51,9 @@ public class SparkFlexControl {
         motor.set(0);
 
         this.motorName = motorName;
+
+        SmartDashboard.putBoolean("SparkFlex Enabled", motorConnection);
+        SmartDashboard.getBoolean("SparkFlex Enabled", false);
     }
 
     public boolean motorConnected() {
@@ -57,8 +63,6 @@ public class SparkFlexControl {
             }
         return motorIsConnected;
     }
-    
-    boolean motorConnection = motorConnected();
 
     /**
      * @param RPM
