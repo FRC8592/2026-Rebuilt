@@ -20,6 +20,7 @@ import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Constants.CONTROLLERS;
 import frc.robot.Constants.VISION;
+import frc.robot.commands.Intake.SqueezeShootCommand;
 import frc.robot.commands.autonomous.AutoManager;
 import frc.robot.subsystems.LEDs;
 import frc.robot.subsystems.OdometryUpdates;
@@ -69,7 +70,8 @@ public class RobotContainer {
   private final Trigger INTAKE_REVERSE = driverController.b();
 
   // private final Trigger RESET_EXTEND = driverController.b();
-  private final Trigger LOCK_WHEELS = driverController.x();
+  // private final Trigger LOCK_WHEELS = driverController.x();
+  private final Trigger SQUEEZE_SHOOT = driverController.x();
   // private final Trigger SHOOT_SQUEEZE = driverController.a();
 
 
@@ -147,7 +149,7 @@ public class RobotContainer {
     INTAKE_RETRACT.onTrue(extension.setWantedStateCommand(ExtensionState.IN))
         .onFalse(extension.setWantedStateCommand(ExtensionState.OUT));
 
-    LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
+    // LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
 
     ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
 
@@ -157,6 +159,7 @@ public class RobotContainer {
     // RESET_TURRET.onTrue(scoring.turret.resetPosCommand());
 
     MANUAL_OVERRIDE.onTrue(scoring.overrideTrackingCommand());
+    SQUEEZE_SHOOT.whileTrue(new SqueezeShootCommand(extension, rollers));
 
 
     INCREASE_RPM.onTrue(scoring.increaseRPMCommand());
