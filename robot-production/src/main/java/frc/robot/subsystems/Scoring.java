@@ -24,7 +24,6 @@ public class Scoring extends SubsystemBase {
     public Turret turret;
     public Shooter shooter;
     public Indexer indexer;
-    public Intake intake;
     public LEDs leds;
 
     private boolean trackingTarget = false;
@@ -49,7 +48,6 @@ public class Scoring extends SubsystemBase {
 
         turret = new Turret();
         shooter = new Shooter();
-        intake = new Intake();
         indexer = new Indexer();
 
         SmartDashboard.putNumber("shooterV", 0.0);
