@@ -14,7 +14,9 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
+import edu.wpi.first.net.WebServer;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
@@ -27,6 +29,7 @@ import frc.robot.Constants.SHARED;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
 import frc.robot.subsystems.IntakeState.Rollers.RollerState;
 import frc.robot.subsystems.vision.Vision;
+import frc.utils.stormconfig.TunableBackend;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
@@ -90,6 +93,11 @@ public class Robot extends LoggedRobot {
     LoggedPowerDistribution.getInstance(1, ModuleType.kRev);
     Logger.start();
 
+    // Serves the deploy directory on port 5800, so Elastic's "Download from Robot" can fetch elastic-layout.json
+    if (Constants.Toggles.useWebServer) {
+      WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
+    }
+
     // Put the field onto the SmarthDashboard for use in simulation (may not be necessary)
     SmartDashboard.putData("Field", FIELD);
     SmartDashboard.putNumber("Wait Command Auto", 0);
@@ -124,6 +132,7 @@ public class Robot extends LoggedRobot {
 
 
     CommandScheduler.getInstance().run();
+    TunableBackend.update(); // dashboard changes to Constants tunables, then their onTune callbacks
 
   }
 
@@ -164,12 +173,12 @@ public class Robot extends LoggedRobot {
     int leftVisionCounter = leftvision.getTargets().size();
     int VisionCounter = backvisionCounter + rightVisionCounter + leftVisionCounter;
 
-    Logger.recordOutput(LEDS.LOG_PATH + "periodicCounter", periodicCounter);
+    Logger.recordOutput(Constants.LEDS.LOG_PATH + "periodicCounter", periodicCounter);
 
     // LED control
 
     // double average = tagCounter/10;
-    // Logger.recordOutput(LEDS.LOG_PATH + "Average", average);
+    // Logger.recordOutput(Constants.LEDS.LOG_PATH + "Average", average);
     // m_robotContainer.leds.setHasTags((int)Math.round(average));
     if (VisionCounter > 1) {
       tagCounter = 2;
@@ -186,7 +195,7 @@ public class Robot extends LoggedRobot {
     }
     periodicCounter++;
 
-    Logger.recordOutput(LEDS.LOG_PATH + "tag counter", tagCounter);
+    Logger.recordOutput(Constants.LEDS.LOG_PATH + "tag counter", tagCounter);
 
     // set the number of tags being seen by the cameras on the LEDs subsystem, and
     // update the LEDs to reflect that information.
