@@ -21,9 +21,11 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Constants.CONTROLLERS;
 import frc.robot.Constants.VISION;
 import frc.robot.commands.autonomous.AutoManager;
+import frc.robot.subsystems.IndexerState2;
 import frc.robot.subsystems.LEDs;
 import frc.robot.subsystems.OdometryUpdates;
 import frc.robot.subsystems.Scoring;
+import frc.robot.subsystems.IndexerState2.IndexerState;
 import frc.robot.subsystems.IntakeState.Rollers;
 import frc.robot.subsystems.IntakeState.Extension;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
@@ -54,6 +56,7 @@ public class RobotContainer {
 
   public final Extension extension;
   public final Rollers rollers;
+  public final IndexerState2 indexer;
 
 
   // Driver Controls
@@ -104,6 +107,7 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
 
     extension = new Extension();
     rollers = new Rollers();
+    indexer = new IndexerState2();
 
     configureBindings();
     configureDefaults();
@@ -175,6 +179,8 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
       swerve.drive(swerve.processJoystickInputs(-driverController.getLeftX(),
           -driverController.getLeftY(), -driverController.getRightX()));
     }).withInterruptBehavior(InterruptionBehavior.kCancelSelf));
+
+    indexer.setWantedState(IndexerState.STOP);
   }
 
   /**
