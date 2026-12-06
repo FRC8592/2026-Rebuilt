@@ -25,7 +25,7 @@ public class Extension extends SubsystemBase{
         extendMotor.setReverseSoftLimit(INTAKE.EXTEND_SOFT_LIMIT);
         extendMotor.setForwardSoftLimit(INTAKE.EXTEND_ROTATIONS); // Constant named weird, basically max the motor can go out in the forward direction
 
-        wantedState = ExtensionState.IN;
+        wantedState = ExtensionState.STOP;
     }
 
     public enum ExtensionState{
@@ -54,7 +54,7 @@ public class Extension extends SubsystemBase{
                 extendMotor.setPosition(INTAKE.EXTEND_SOFT_LIMIT);
                 break;
             case OUT:
-                extendMotor.setPosition(INTAKE.EXTEND_ROTATIONS);
+                extendMotor.setPosition(INTAKE.EXTEND_ROTATIONS-1);
                 break;
             case STOP:
                 extendMotor.setVoltage(0);

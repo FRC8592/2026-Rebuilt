@@ -28,6 +28,7 @@ import frc.robot.subsystems.Scoring;
 import frc.robot.subsystems.IntakeState.Rollers;
 import frc.robot.subsystems.IntakeState.Extension;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
+import frc.robot.subsystems.IntakeState.Intake2.IntakeState;
 import frc.robot.subsystems.IntakeState.Rollers.RollerState;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
@@ -147,7 +148,7 @@ public class RobotContainer {
     INTAKE_EXTEND.onTrue(extension.setWantedStateCommand(ExtensionState.OUT))
         .onFalse(extension.setWantedStateCommand(ExtensionState.STOP));
     INTAKE_RETRACT.onTrue(extension.setWantedStateCommand(ExtensionState.IN))
-        .onFalse(extension.setWantedStateCommand(ExtensionState.OUT));
+        .onFalse(extension.setWantedStateCommand(ExtensionState.STOP));
 
     // LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
 
@@ -178,6 +179,9 @@ public class RobotContainer {
       swerve.drive(swerve.processJoystickInputs(-driverController.getLeftX(),
           -driverController.getLeftY(), -driverController.getRightX()));
     }).withInterruptBehavior(InterruptionBehavior.kCancelSelf));
+
+    extension.setWantedStateCommand(ExtensionState.STOP);
+    rollers.setWantedStateCommand(RollerState.STOP);
   }
 
   /**
