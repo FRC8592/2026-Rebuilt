@@ -4,6 +4,7 @@
 package frc.robot.subsystems.swerve;
 
 import static edu.wpi.first.units.Units.RadiansPerSecond;
+
 import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
@@ -28,7 +29,8 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.CodeConstants;
 import frc.robot.Constants;
-import frc.robot.Constants.SWERVE;
+import frc.robot.Constants.FIELD;
+import frc.robot.Constants.FIELD;
 import frc.robot.Robot;
 import frc.robot.helpers.SmoothingFilter;
 import frc.robot.helpers.Utils;
@@ -79,8 +81,8 @@ public class Swerve extends SubsystemBase {
                                                                    // neighbors :)
         snapToController.setTolerance(Math.toRadians(2.0)); // prevent chatter and oscillation
         SmartDashboard.putNumber("Heading Lock (deg)", 0.0);
-        SmartDashboard.putNumber("Face Field Point/X (m)", FIELD.BLUE_AIM_TARGET.getX());
-        SmartDashboard.putNumber("Face Field Point/Y (m)", FIELD.BLUE_AIM_TARGET.getY());
+        SmartDashboard.putNumber("Face Field Point/X (m)", FIELD.BLUE_AIM_TARGET_X);
+        SmartDashboard.putNumber("Face Field Point/Y (m)", FIELD.BLUE_AIM_TARGET_Y);
 
         
         swerve = drivetrain;
