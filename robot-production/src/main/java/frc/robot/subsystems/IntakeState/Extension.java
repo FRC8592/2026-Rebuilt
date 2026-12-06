@@ -17,15 +17,15 @@ public class Extension extends SubsystemBase{
     public Extension(){
         extendMotor = new SparkFlexControl(INTAKE.INTAKE_EXTEND_CAN_ID, true, "intakeExtendMotor");
 
-        extendMotor.setCurrentLimit(INTAKE.EXTEND_CURRENT_LIMIT);
+        extendMotor.setCurrentLimit(INTAKE.EXTEND_CURRENT_LIMIT); 
 
         extendMotor.setPIDF(INTAKE.INTAKE_EXTEND_P, INTAKE.INTAKE_EXTEND_I, INTAKE.INTAKE_EXTEND_D);
         extendMotor.smartMotion(INTAKE.CRUISE_VELOCITY,INTAKE.MAX_ACCELERATION,10);
 
         extendMotor.setReverseSoftLimit(INTAKE.EXTEND_SOFT_LIMIT);
-        extendMotor.setForwardSoftLimit(INTAKE.EXTEND_ROTATIONS); // Constant named weird, basically max the motor can go out in the forward direction
+        extendMotor.setForwardSoftLimit(INTAKE.EXTEND_SOFT_LIMIT_OUT); // Constant named weird, basically max the motor can go out in the forward direction
 
-        wantedState = ExtensionState.IN;
+        wantedState = ExtensionState.STOP;
     }
 
     public enum ExtensionState{
@@ -76,10 +76,10 @@ public class Extension extends SubsystemBase{
     }
 
     public boolean isIn(){
-        return extendMotor.getPosition() <= INTAKE.EXTEND_SOFT_LIMIT + 0.25;
+        return extendMotor.getPosition() <= INTAKE.EXTEND_SOFT_LIMIT + INTAKE.EXTENSION_ALLOWED_ERROR;
     }
 
     public boolean isOut(){
-        return extendMotor.getPosition() >= INTAKE.EXTEND_ROTATIONS - 0.25;
+        return extendMotor.getPosition() >= INTAKE.EXTEND_ROTATIONS - INTAKE.EXTENSION_ALLOWED_ERROR;
     }
 }

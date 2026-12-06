@@ -5,21 +5,17 @@
 package frc.robot;
 
 // import java.security.cert.Extension;
-import java.util.Set;
-
-import com.pathplanner.lib.auto.NamedCommands;
-import com.pathplanner.lib.events.EventTrigger;
 
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Constants.CONTROLLERS;
 import frc.robot.Constants.VISION;
+import frc.robot.commands.Intake.SqueezeShootCommand;
 import frc.robot.commands.autonomous.AutoManager;
 import frc.robot.subsystems.IndexerState2;
 import frc.robot.subsystems.LEDs;
@@ -68,11 +64,12 @@ public class RobotContainer {
   private final Trigger INTAKE_RUN = driverController.leftTrigger();
   private final Trigger INTAKE_EXTEND = driverController.leftBumper();
   private final Trigger SHOOT = driverController.rightTrigger();
-private final Trigger HEADING_LOCK = driverController.rightBumper();
+  private final Trigger HEADING_LOCK = driverController.rightBumper();
   private final Trigger INTAKE_REVERSE = driverController.b();
 
   // private final Trigger RESET_EXTEND = driverController.b();
-  private final Trigger LOCK_WHEELS = driverController.x();
+  // private final Trigger LOCK_WHEELS = driverController.x();
+  private final Trigger SQUEEZE_SHOOT = driverController.x();
   // private final Trigger SHOOT_SQUEEZE = driverController.a();
 
 
@@ -97,9 +94,9 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
     leds = new LEDs();
     swerve = new Swerve(drivetrain);
     scoring = new Scoring(swerve, leds);
-    visionBack = new Vision(VISION.CAMERA_NAME_BACK, VISION.CAMERA_OFFSETS_BACK);
-    visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, VISION.CAMERA_OFFSETS_RIGHT);
-    visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, VISION.CAMERA_OFFSETS_LEFT);
+    visionBack = new Vision(VISION.CAMERA_NAME_BACK, Constants.VISION.CAMERA_OFFSETS_BACK);
+    visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, Constants.VISION.CAMERA_OFFSETS_RIGHT);
+    visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, Constants.VISION.CAMERA_OFFSETS_LEFT);
 
     odometryUpdatesBack = new OdometryUpdates(visionBack, swerve);
     odometryUpdatesLeft = new OdometryUpdates(visionLeft, swerve);
@@ -149,9 +146,9 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
     INTAKE_EXTEND.onTrue(extension.setWantedStateCommand(ExtensionState.OUT))
         .onFalse(extension.setWantedStateCommand(ExtensionState.STOP));
     INTAKE_RETRACT.onTrue(extension.setWantedStateCommand(ExtensionState.IN))
-        .onFalse(extension.setWantedStateCommand(ExtensionState.OUT));
+        .onFalse(extension.setWantedStateCommand(ExtensionState.STOP));
 
-    LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
+    // LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
 
     ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
 
@@ -161,6 +158,7 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
     // RESET_TURRET.onTrue(scoring.turret.resetPosCommand());
 
     MANUAL_OVERRIDE.onTrue(scoring.overrideTrackingCommand());
+    SQUEEZE_SHOOT.whileTrue(new SqueezeShootCommand(extension, rollers));
 
 
     INCREASE_RPM.onTrue(scoring.increaseRPMCommand());
@@ -179,6 +177,9 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
       swerve.drive(swerve.processJoystickInputs(-driverController.getLeftX(),
           -driverController.getLeftY(), -driverController.getRightX()));
     }).withInterruptBehavior(InterruptionBehavior.kCancelSelf));
+
+    extension.setWantedStateCommand(ExtensionState.STOP);
+    rollers.setWantedStateCommand(RollerState.STOP);
 
     indexer.setWantedState(IndexerState.STOP);
   }

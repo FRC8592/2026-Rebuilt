@@ -36,13 +36,14 @@ public class SqueezeShootCommand extends Command{
     }
 
     @Override
+    public boolean isFinished() {
+        return false;
+
+    }
+    
+    @Override
     public void end(boolean interrupted) {
         extension.setWantedState(ExtensionState.STOP);
         rollers.setWantedState(RollerState.STOP);
-    }
-
-    @Override
-    public boolean isFinished() {
-        return false;
     }
 }
