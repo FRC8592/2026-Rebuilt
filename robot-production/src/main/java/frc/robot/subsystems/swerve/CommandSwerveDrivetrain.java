@@ -173,6 +173,29 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @param request Function returning the request to apply
      * @return Command to run
      */
+    /**
+     * Which SysId routine {@link #sysIdQuasistatic} and {@link #sysIdDynamic} run. Added on top of
+     * the Tuner X output so the routine can be picked from the dashboard instead of by editing
+     * {@link #m_sysIdRoutineToApply} and redeploying. Re-apply this method if Tuner X regenerates
+     * this file.
+     */
+    public enum SysIdTarget {
+        TRANSLATION, STEER, ROTATION
+    }
+
+    /**
+     * Selects which SysId routine the characterization commands use.
+     *
+     * @param target the mechanism to characterize
+     */
+    public void setSysIdRoutine(SysIdTarget target) {
+        switch (target) {
+            case TRANSLATION -> m_sysIdRoutineToApply = m_sysIdRoutineTranslation;
+            case STEER -> m_sysIdRoutineToApply = m_sysIdRoutineSteer;
+            case ROTATION -> m_sysIdRoutineToApply = m_sysIdRoutineRotation;
+        }
+    }
+
     public Command applyRequest(Supplier<SwerveRequest> request) {
         return run(() -> this.setControl(request.get()));
     }
