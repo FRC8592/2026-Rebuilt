@@ -23,7 +23,7 @@ public class Extension extends SubsystemBase{
         extendMotor.smartMotion(INTAKE.CRUISE_VELOCITY,INTAKE.MAX_ACCELERATION,10);
 
         extendMotor.setReverseSoftLimit(INTAKE.EXTEND_SOFT_LIMIT);
-        extendMotor.setForwardSoftLimit(INTAKE.EXTEND_ROTATIONS); // Constant named weird, basically max the motor can go out in the forward direction
+        extendMotor.setForwardSoftLimit(INTAKE.EXTEND_SOFT_LIMIT_OUT); // Constant named weird, basically max the motor can go out in the forward direction
 
         wantedState = ExtensionState.STOP;
     }
@@ -54,7 +54,7 @@ public class Extension extends SubsystemBase{
                 extendMotor.setPosition(INTAKE.EXTEND_SOFT_LIMIT);
                 break;
             case OUT:
-                extendMotor.setPosition(INTAKE.EXTEND_ROTATIONS-1);
+                extendMotor.setPosition(INTAKE.EXTEND_ROTATIONS);
                 break;
             case STOP:
                 extendMotor.setVoltage(0);
@@ -76,10 +76,10 @@ public class Extension extends SubsystemBase{
     }
 
     public boolean isIn(){
-        return extendMotor.getPosition() <= INTAKE.EXTEND_SOFT_LIMIT + 0.25;
+        return extendMotor.getPosition() <= INTAKE.EXTEND_SOFT_LIMIT + INTAKE.EXTENSION_ALLOWED_ERROR;
     }
 
     public boolean isOut(){
-        return extendMotor.getPosition() >= INTAKE.EXTEND_ROTATIONS - 0.25;
+        return extendMotor.getPosition() >= INTAKE.EXTEND_ROTATIONS - INTAKE.EXTENSION_ALLOWED_ERROR;
     }
 }
