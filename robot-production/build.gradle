@@ -95,8 +95,13 @@ test {
 }
 
 // Simulation configuration (e.g. environment variables).
-wpi.sim.addGui().defaultEnabled = true
-wpi.sim.addDriverstation()
+// AdvantageKit replay refuses to run with any HAL simulation extension loaded, so the sim GUI and
+// DriverStation are only added for normal sim runs. With AKIT_LOG_PATH set,
+// `./gradlew simulateJava` replays the log instead of opening the GUI.
+if (System.getenv("AKIT_LOG_PATH") == null || System.getenv("AKIT_LOG_PATH").isBlank()) {
+    wpi.sim.addGui().defaultEnabled = true
+    wpi.sim.addDriverstation()
+}
 
 // Setting up my Jar File. In this case, adding all libraries into the main jar ('fat jar')
 // in order to make them all available at runtime. Also adding the manifest so WPILib

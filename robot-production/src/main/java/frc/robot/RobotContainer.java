@@ -4,144 +4,64 @@
 
 package frc.robot;
 
-import java.util.Set;
-
-import com.pathplanner.lib.auto.NamedCommands;
-import com.pathplanner.lib.events.EventTrigger;
-
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.Constants.CONTROLLERS;
 import frc.robot.Constants.VISION;
-import frc.robot.commands.autonomous.AutoManager;
-import frc.robot.subsystems.LEDs;
 import frc.robot.subsystems.OdometryUpdates;
-import frc.robot.subsystems.Scoring;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
+import frc.robot.subsystems.swerve.Telemetry;
 import frc.robot.subsystems.swerve.TunerConstants;
 import frc.robot.subsystems.vision.Vision;
 
 public class RobotContainer {
   private static final CommandXboxController driverController =
       new CommandXboxController(CONTROLLERS.DRIVER_PORT);
-  private static final CommandXboxController operatorController =
-      new CommandXboxController(CONTROLLERS.OPERATOR_PORT);
 
   // Robot subsystems
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   private final Swerve swerve;
-  private final Vision visionBack;
-  private final Vision visionRight;
-  private final Vision visionLeft;
-  private final OdometryUpdates odometryUpdatesBack;
-  private final OdometryUpdates odometryUpdatesRight;
-  private final OdometryUpdates odometryUpdatesLeft;
-  public final Scoring scoring;
-  public final LEDs leds;
 
+  // CTRE's drive-state publisher. Its constructor starts the Phoenix SignalLogger, which is
+  // what writes the .hoot files the SysId tool reads, so it stays wired even when SysId is off.
+  private final Telemetry driveTelemetry = new Telemetry(CodeConstants.SWERVE.MAX_SPEED);
+
+  // Vision is optional on this chassis: null unless toggles.useVision is true.
+  private final Vision vision;
+  private final OdometryUpdates odometryUpdates;
 
   // Driver Controls
   private final Trigger RESET_HEADING = driverController.back();
   private final Trigger ROBOT_RELATIVE = driverController.y();
   private final Trigger SLOW_MODE = driverController.a();
   private final Trigger LESS_SLOW_MODE = driverController.povUp();
-
-  private final Trigger INTAKE_RUN = driverController.leftTrigger();
-  private final Trigger INTAKE_EXTEND = driverController.leftBumper();
-  private final Trigger SHOOT = driverController.rightTrigger();
-private final Trigger HEADING_LOCK = driverController.rightBumper();
-  private final Trigger INTAKE_REVERSE = driverController.b();
-
-  // private final Trigger RESET_EXTEND = driverController.b();
+  private final Trigger HEADING_LOCK = driverController.rightBumper();
   private final Trigger LOCK_WHEELS = driverController.x();
-  // private final Trigger SHOOT_SQUEEZE = driverController.a();
 
-
-
-
-  // Operator Controls
-
-  private final Trigger SHOOT_REVERSE = operatorController.rightBumper(); //Dyerotor Unjam
-  private final Trigger INTAKE_RETRACT = operatorController.leftTrigger();
-
-  // private final Trigger RESET_TURRET = operatorController.a();// originally on button a 
-  private final Trigger MANUAL_OVERRIDE = operatorController.a(); // Also known as Turret Lock 
-
-  private final Trigger INCREASE_RPM = operatorController.povUp();
-  private final Trigger DECREASE_RPM = operatorController.povDown();
-  private final Trigger TURRET_RIGHT = operatorController.povRight();
-  private final Trigger TURRET_LEFT = operatorController.povLeft();
-
-  private final Trigger ENABLE_TRACKING = operatorController.rightTrigger();
   /**
    * The container for the robot. Contains subsystems, OI devices, and commands.
    */
   public RobotContainer() {
-    leds = new LEDs();
     swerve = new Swerve(drivetrain);
-    scoring = new Scoring(swerve, leds);
-    visionBack = new Vision(VISION.CAMERA_NAME_BACK, Constants.VISION.CAMERA_OFFSETS_BACK);
-    visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, Constants.VISION.CAMERA_OFFSETS_RIGHT);
-    visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, Constants.VISION.CAMERA_OFFSETS_LEFT);
+    drivetrain.registerTelemetry(driveTelemetry::telemeterize);
 
-    odometryUpdatesBack = new OdometryUpdates(visionBack, swerve);
-    odometryUpdatesLeft = new OdometryUpdates(visionLeft, swerve);
-    odometryUpdatesRight = new OdometryUpdates(visionRight, swerve);
+    if (Constants.Toggles.useVision) {
+      vision = new Vision(VISION.CAMERA_NAME, Constants.VISION.CAMERA_OFFSETS);
+      odometryUpdates = new OdometryUpdates(vision, swerve);
+    } else {
+      vision = null;
+      odometryUpdates = null;
+    }
 
-    // Main shoot comannds, sets speed to 1
-    NamedCommands.registerCommand("Shoot", scoring.indexer.runIndexerCommand());
-
-    //Unused shoot command, will be utilized in shoot on the move hopefully
-    NamedCommands.registerCommand("Shoot3sec", scoring.indexer.runIndexerCommand().withTimeout(3).andThen(scoring.indexer.stopCommand()));
-
-    //Kills all shooter related commands
-    NamedCommands.registerCommand("StopShoot", scoring.indexer.stopCommand());
-
-    //Toggle hub tracking, needed to start the shooter
-    NamedCommands.registerCommand("ToggleHubTracking",scoring.toggleTrackingCommand());
-
-    //Working squeeze shoot command, utilized in both left and right double swipe
-    NamedCommands.registerCommand("SqueezeShoot", Commands.defer(() -> {
-      Command squeezeRoutine = Commands.sequence(
-          scoring.intake.retractWithRollersCommand(),
-          Commands.waitSeconds(1.5),
-          scoring.intake.stopRollerCommand(),
-          scoring.intake.stopExtendCommand());
-      return Commands.sequence(
-          scoring.indexer.runIndexerCommand(),
-          Commands.runOnce(() -> CommandScheduler.getInstance().schedule(squeezeRoutine)));
-    }, Set.of()));
-
-    // Path event markers in our .path files are point markers (no end position),
-    // so use onTrue to avoid repeated scheduling/interruption side effects.
-
-    //Run intake in pathplanner event marker
-    new EventTrigger("RunIntake").onTrue(scoring.intake.runIntakeRollersCommand());
-
-        //Depploy intake in pathplanner event marker
-    new EventTrigger("DeployIntake").onTrue(scoring.intake.extendIntakeCommand().withTimeout(0.05));
-
-            //Stop intake in pathplanner event marker
-    new EventTrigger("StopIntake")
-        .onTrue(scoring.intake.stopRollerCommand().andThen(scoring.intake.stopExtendCommand()));
-  
-   //Unused shoot event marker, can be used for testing or in case of a last minute change to the path
-    new EventTrigger("ShootEVENT").onTrue(scoring.indexer.runIndexerCommand());
-
-    // Configure the trigger bindings
     configureBindings();
     configureDefaults();
-   // AutoCommands.registerAll(scoring);
-    // Get autonomous ready
-    
-    AutoManager.prepare(scoring);
   }
 
   /**
@@ -154,50 +74,32 @@ private final Trigger HEADING_LOCK = driverController.rightBumper();
    * {@link edu.wpi.first.wpilibj2.command.button.CommandJoystick Flight joysticks}.
    */
   private void configureBindings() {
+    // SysId takes over the face buttons, so it's one mode or the other. Pick the routine with
+    // drivetrain.setSysIdRoutine(...) before running, or leave it on the default (steer).
+    if (Constants.Toggles.useSysId) {
+      driverController.a().whileTrue(swerve.sysIdQuasistatic(SysIdRoutine.Direction.kForward));
+      driverController.b().whileTrue(swerve.sysIdQuasistatic(SysIdRoutine.Direction.kReverse));
+      driverController.x().whileTrue(swerve.sysIdDynamic(SysIdRoutine.Direction.kForward));
+      driverController.y().whileTrue(swerve.sysIdDynamic(SysIdRoutine.Direction.kReverse));
+      return;
+    }
+
     RESET_HEADING.onTrue(swerve.runOnce(() -> swerve.resetHeading()));
     SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setSnailMode()));
     LESS_SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setLessSlowMode()));
 
     ROBOT_RELATIVE.onTrue(Commands.runOnce(() -> swerve.setRobotRelative(true)).ignoringDisable(true))
         .onFalse(Commands.runOnce(() -> swerve.setRobotRelative(false)).ignoringDisable(true));
-HEADING_LOCK.whileTrue(
-    swerve.run(() -> {
-      ChassisSpeeds speeds = swerve.processJoystickInputs(
-          -driverController.getLeftX(),
-          -driverController.getLeftY(),
-          0.0);
+
+    HEADING_LOCK.whileTrue(swerve.run(() -> {
+      ChassisSpeeds speeds = swerve.processJoystickInputs(-driverController.getLeftX(),
+          -driverController.getLeftY(), 0.0);
 
       swerve.driveAtHeading(speeds);
     }));
 
-    INTAKE_RUN.onTrue(scoring.intake.runIntakeRollersCommand())
-        .onFalse(scoring.intake.stopRollerCommand());
-    INTAKE_REVERSE.onTrue(scoring.intake.runReversedIntakeRollersCommand())
-        .onFalse(scoring.intake.stopRollerCommand());
-
-    INTAKE_EXTEND.onTrue(scoring.intake.extendIntakeCommand())
-        .onFalse(scoring.intake.stopExtendCommand());
-    INTAKE_RETRACT.onTrue(scoring.intake.retractIntakeCommand())
-        .onFalse(scoring.intake.stopExtendCommand());
-
-    LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake())).onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
-
-    // ENABLE_TRACKING start turret tracking and shooter wheels. It operates as a toggle.
-    ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
-
-    SHOOT.onTrue(scoring.indexer.runIndexerCommand()).onFalse(scoring.indexer.stopCommand());
-    SHOOT_REVERSE.onTrue(scoring.indexer.runReverseIndexerCommand()).onFalse (scoring.indexer.stopCommand()); 
-
-    // RESET_TURRET.onTrue(scoring.turret.resetPosCommand());
-
-    MANUAL_OVERRIDE.onTrue(scoring.overrideTrackingCommand());
-
-
-    INCREASE_RPM.onTrue(scoring.increaseRPMCommand());
-    DECREASE_RPM.onTrue(scoring.decreaseRPMCommand());
-
-    TURRET_RIGHT.onTrue(scoring.turretRightCommand());
-    TURRET_LEFT.onTrue(scoring.turretLeftCommand());
+    LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake()))
+        .onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
   }
 
   /**
@@ -217,24 +119,24 @@ HEADING_LOCK.whileTrue(
    * @return the command to run in autonomous
    */
   public Command getAutonomousCommand() {
-    return AutoManager.getAutonomousCommand();
+    // This chassis has no autonomous routines. PathPlanner was removed along with the
+    // mechanisms it drove.
+    return Commands.none();
   }
 
-  public Vision getRightVision() {
-    return visionRight;
-  }
-
-  public Vision getLeftVision() {
-    return visionLeft;
-  }
-
-  public Vision getBackVision() {
-    return visionBack;
+  /**
+   * Selects which SysId routine the characterization bindings run. Only meaningful when
+   * {@code toggles.useSysId} is true.
+   *
+   * @param target the mechanism to characterize
+   */
+  public void setSysIdRoutine(CommandSwerveDrivetrain.SysIdTarget target) {
+    drivetrain.setSysIdRoutine(target);
   }
 
   /**
    * Sets the default command for a subsystem.
-   * 
+   *
    * @param subsystem
    * @param command
    */

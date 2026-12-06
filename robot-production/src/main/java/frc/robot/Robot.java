@@ -4,8 +4,6 @@
 
 package frc.robot;
 
-import java.util.Optional;
-
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedPowerDistribution;
 import org.littletonrobotics.junction.LoggedRobot;
@@ -15,7 +13,6 @@ import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 import edu.wpi.first.net.WebServer;
-import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
@@ -23,10 +20,6 @@ import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.WaitCommand;
-import frc.robot.Constants.LEDS;
-import frc.robot.Constants.SHARED;
-import frc.robot.subsystems.vision.Vision;
 import frc.utils.stormconfig.TunableBackend;
 
 /**
@@ -41,8 +34,6 @@ public class Robot extends LoggedRobot {
   // Field required for simulation
   public static Field2d FIELD = new Field2d();
 
-  private static int periodicCounter = 0;
-  private static int tagCounter = 0;
   private Timer mTimer = new Timer();
   private static final int AUTO_TIME = 20;
   private static final int TELEOP_TIME = 140;
@@ -59,9 +50,8 @@ public class Robot extends LoggedRobot {
     // AdvantageKit Metadata. Update for each competition.
     //
     Logger.recordMetadata("Team", "8592");
-    Logger.recordMetadata("Game", "REBUILT");
+    Logger.recordMetadata("Robot", "chassis-swerve-only");
     Logger.recordMetadata("Year", "2026");
-    Logger.recordMetadata("Competition", "CHS District Championship");
 
     //
     // Enable AdvantageKit logging
@@ -88,7 +78,13 @@ public class Robot extends LoggedRobot {
         Logger.addDataReceiver(new NT4Publisher()); // Publish live sim telemetry/chooser to dashboards
       }
     }
-    LoggedPowerDistribution.getInstance(1, ModuleType.kRev);
+
+    // Not every chassis has a power distribution module wired up, and asking for one that isn't
+    // there throws. power.* in config.conf says whether to log it and which CAN ID it's on.
+    if (Constants.Power.logPowerDistribution) {
+      LoggedPowerDistribution.getInstance(Constants.Power.moduleID,
+          Constants.Power.isRevPdh ? ModuleType.kRev : ModuleType.kCTRE);
+    }
     Logger.start();
 
     // Serves the deploy directory on port 5800, so Elastic's "Download from Robot" can fetch elastic-layout.json
@@ -98,7 +94,6 @@ public class Robot extends LoggedRobot {
 
     // Put the field onto the SmarthDashboard for use in simulation (may not be necessary)
     SmartDashboard.putData("Field", FIELD);
-    SmartDashboard.putNumber("Wait Command Auto", 0);
 
     // Instantiate our RobotContainer. This will perform all our button bindings,
     // and put our autonomous chooser on the dashboard.
@@ -120,34 +115,20 @@ public class Robot extends LoggedRobot {
   @Override
   public void robotPeriodic() {
     // Runs the Scheduler. This is responsible for polling buttons, adding
-    // newly-scheduled
-    // commands, running already-scheduled commands, removing finished or
-    // interrupted commands,
-    // and running subsystem periodic() methods. This must be called from the
-    // robot's periodic
-    // block in order for anything in the Command-based framework to work.
-    // m_timeAndJoystickReplay.update();
-
-
+    // newly-scheduled commands, running already-scheduled commands, removing
+    // finished or interrupted commands, and running subsystem periodic()
+    // methods. This must be called from the robot's periodic block in order for
+    // anything in the Command-based framework to work.
     CommandScheduler.getInstance().run();
     TunableBackend.update(); // dashboard changes to Constants tunables, then their onTune callbacks
-
   }
 
   /** This function is called once each time the robot enters Disabled mode. */
   @Override
   public void disabledInit() {
-    // Event-marker commands can be scheduled separately from the main auto command.
     // Cancel everything so no autonomous action resumes when the robot is enabled again.
     CommandScheduler.getInstance().cancelAll();
     m_autonomousCommand = null;
-
-    // Event-marker commands can be scheduled separately from the main auto command.
-    // Cancel everything so no autonomous action resumes when the robot is enabled again.
-    CommandScheduler.getInstance().cancelAll();
-    m_autonomousCommand = null;
-
-    // m_robotContainer.scoring.intake.setBrakeMode();
   }
 
   @Override
@@ -155,66 +136,8 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void disabledPeriodic() {
-    // Stop turret tracking and shooter speed control
-    m_robotContainer.scoring.disableTracking();
-
-    // Run vision routines
-    Vision backvision = m_robotContainer.getBackVision();
-    Vision rightvision = m_robotContainer.getRightVision();
-    Vision leftvision = m_robotContainer.getLeftVision();
-    backvision.periodic();
-    rightvision.periodic();
-    leftvision.periodic();
-
-    int backvisionCounter = backvision.getTargets().size();
-    int rightVisionCounter = rightvision.getTargets().size();
-    int leftVisionCounter = leftvision.getTargets().size();
-    int VisionCounter = backvisionCounter + rightVisionCounter + leftVisionCounter;
-
-    Logger.recordOutput(Constants.LEDS.LOG_PATH + "periodicCounter", periodicCounter);
-
-    // LED control
-
-    // double average = tagCounter/10;
-    // Logger.recordOutput(Constants.LEDS.LOG_PATH + "Average", average);
-    // m_robotContainer.leds.setHasTags((int)Math.round(average));
-    if (VisionCounter > 1) {
-      tagCounter = 2;
-    }
-
-    else if (VisionCounter == 1) {
-      tagCounter = 1;
-    }
-
-    if (periodicCounter % 15 == 0) {
-      m_robotContainer.leds.setHasTags(tagCounter);
-      m_robotContainer.leds.displayHasTagsLEDs();
-      tagCounter = 0;
-    }
-    periodicCounter++;
-
-    Logger.recordOutput(Constants.LEDS.LOG_PATH + "tag counter", tagCounter);
-
-    // set the number of tags being seen by the cameras on the LEDs subsystem, and
-    // update the LEDs to reflect that information.
-
-    // Pass Red/Blue alliance information to the scoring subsystem so it can select
-    // the correct target
-    Optional<DriverStation.Alliance> alliance = DriverStation.getAlliance();
-
-    if (alliance.isPresent()) {
-      m_robotContainer.scoring.setAlliance(alliance.get());
-    }
-
-    // Update PID values from SmartDashboard for all subsystems that use PID. This
-    // allows for tuning while the robot is disabled.
-    m_robotContainer.scoring.shooter.updatePID();
-    // m_robotContainer.scoring.indexer.updatePID();
-    // m_robotContainer.scoring.intake.updatePID();
-    //m_robotContainer.scoring.turret.updatePID();
-
-    
-
+    // Nothing to do. Swerve, Vision and OdometryUpdates are all SubsystemBase, so
+    // CommandScheduler.run() in robotPeriodic() already calls their periodic() while disabled.
   }
 
   /**
@@ -222,17 +145,11 @@ public class Robot extends LoggedRobot {
    */
   @Override
   public void autonomousInit() {
-    m_robotContainer.scoring.disableTracking();
-    
-    double delay = SmartDashboard.getNumber("Wait Command Auto", 0);
-
     m_autonomousCommand = m_robotContainer.getAutonomousCommand();
 
     // schedule the autonomous command (example)
     if (m_autonomousCommand != null) {
-      CommandScheduler.getInstance().schedule(new WaitCommand(delay));
       CommandScheduler.getInstance().schedule(m_autonomousCommand);
-      
     }
     mTimer.restart();
     mTimer.start();
@@ -253,11 +170,6 @@ public class Robot extends LoggedRobot {
   @Override
   public void teleopInit() {
     SmartDashboard.putNumber(TELOP_TIME_KEY, TELEOP_TIME);
-    // Stop any mechanisms that remain running after autonomous or last teleop session
-    m_robotContainer.scoring.disableTrackingCommand();
-    m_robotContainer.scoring.indexer.stopCommand();
-    m_robotContainer.scoring.intake.stopRoller();
-    m_robotContainer.scoring.intake.stopExtender();
 
     boolean cancelledAuto = false;
 
@@ -268,9 +180,7 @@ public class Robot extends LoggedRobot {
     if (m_autonomousCommand != null) {
       cancelledAuto = true;
       CommandScheduler.getInstance().cancel(m_autonomousCommand);
-      Logger.recordOutput(SHARED.LOG_FOLDER + "CancelledAutoCommand", cancelledAuto);
-      // m_robotContainer.scoring.intake.setCoastMode();
-      // m_autonomousCommand.cancel();
+      Logger.recordOutput(Constants.SHARED.LOG_FOLDER + "CancelledAutoCommand", cancelledAuto);
     }
     mTimer.restart();
     mTimer.start();
@@ -307,7 +217,5 @@ public class Robot extends LoggedRobot {
 
   /** This function is called periodically whilst in simulation. */
   @Override
-  public void simulationPeriodic() {
-
-  }
+  public void simulationPeriodic() {}
 }

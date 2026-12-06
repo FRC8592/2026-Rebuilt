@@ -2,6 +2,32 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> ## ⚠️ You are on branch `BS/new-chassis-swerve-only`
+>
+> This branch is a **stripped-down `robot-production` for the new swerve-only chassis** and is
+> **not meant to be merged into `main`**. The chassis has only a swerve drive, an Orange Pi, an
+> optional camera, a CANivore and a radio.
+>
+> What's different from `main`:
+> - **Deleted:** every mechanism (`Scoring`, `Shooter`, `Turret`, `Indexer`, `Intake`, `LEDs`),
+>   the motor wrappers (`TalonFXControl`, `SparkFlexControl`), `helpers/Utils`, `examples/`,
+>   `commands/` (proxies + autos), `ElasticTable`, and the REVLib / libgrapplefrc / PathplannerLib
+>   vendordeps.
+> - **PathPlanner is gone.** `AutoBuilder.configure` is out of the `Swerve` constructor,
+>   `src/main/deploy/pathplanner/` is deleted, and `getAutonomousCommand()` returns
+>   `Commands.none()`.
+> - **Kept:** AdvantageKit logging, the stormconfig `.conf` system, Phoenix swerve, SysId,
+>   PhotonVision. `Telemetry` is now actually wired up (it starts the Phoenix SignalLogger).
+> - **Vision is optional** — one camera, off unless `toggles.useVision = true` in `config.conf`.
+> - **SysId** is behind `toggles.useSysId`; when true it replaces the driver bindings with the four
+>   characterization routines on A/B/X/Y. Pick the routine with
+>   `CommandSwerveDrivetrain.setSysIdRoutine(...)`.
+> - **CAN IDs are unchanged** from `main` — the chassis is wired to match. CANcoder magnet offsets
+>   in `TunerConstants.java` still need re-calibrating with Tuner X for this chassis.
+> - `stormconfig.robots` in `config.conf` has a **TODO for the new roboRIO's MAC address**.
+>
+> Everything below describes `main` (the full 2026 competition robot) and is still accurate there.
+
 ## Repository layout
 
 FRC Team 8592's code for the 2026 game (REBUILT). This repo is the frozen record of the 2026 robot, and it is also where planning for 2026 and 2027 happens (issues and project board #2). 2027 code will go in a separate repo, `FRC8592/2027-preseason`. That repo doesn't exist yet; #177 creates it.

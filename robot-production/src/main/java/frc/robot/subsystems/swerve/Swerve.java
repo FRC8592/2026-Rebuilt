@@ -9,10 +9,6 @@ import org.littletonrobotics.junction.Logger;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.config.PIDConstants;
-import com.pathplanner.lib.config.RobotConfig;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -20,7 +16,6 @@ import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -60,8 +55,6 @@ public class Swerve extends SubsystemBase {
 
     public static ChassisSpeeds speedZero = new ChassisSpeeds();
 
-    private RobotConfig config = null;
-
     public Swerve(CommandSwerveDrivetrain drivetrain) {
         smoothingFilter = new SmoothingFilter(SWERVE.TRANSLATION_SMOOTHING_AMOUNT,
                 SWERVE.TRANSLATION_SMOOTHING_AMOUNT, SWERVE.ROTATION_SMOOTHING_AMOUNT);
@@ -82,56 +75,6 @@ public class Swerve extends SubsystemBase {
         swerve = drivetrain;
 
 
-        // PathPlanner AutoBuilder configuration below.
-        // https:pathplanner.dev/pplib-build-an-auto.html
-        try {
-            config = RobotConfig.fromGUISettings();
-        } catch (Exception e) {
-            // Handle exception as needed
-            e.printStackTrace();
-            // end method to prevent NullPointerException
-            return;
-        }
-
-        // Configure AutoBuilder
-        AutoBuilder.configure(this::getCurrentOdometryPosition, // Robot pose supplier
-                this::setKnownOdometryPose, // Method to reset odometry (will be called if your auto
-                                            // has a starting
-                                            // pose)
-                this::getRobotRelativeSpeeds, // ChassisSpeeds supplier. MUST BE ROBOT RELATIVE
-
-                (speeds, feedforwards) -> driveRobotRelative(speeds), // Method that will drive the
-                                                                      // robot given ROBOT
-                                                                      // RELATIVE ChassisSpeeds.
-                                                                      // Also optionally outputs
-                                                                      // individual module
-                                                                      // feedforwards
-                // TODO: replace pid constants
-                new PPHolonomicDriveController( // PPHolonomicController is the built in path
-                                                // following controller for
-                                                // holonomic drive trains
-                        new PIDConstants(SWERVE.PATH_FOLLOW_DRIVE_KP, SWERVE.PATH_FOLLOW_DRIVE_KI,
-                                SWERVE.PATH_FOLLOW_DRIVE_KD), // Translation PID constants
-                        new PIDConstants(SWERVE.PATH_FOLLOW_STEER_KP, SWERVE.PATH_FOLLOW_STEER_KI,
-                                SWERVE.PATH_FOLLOW_STEER_KD) // Rotation PID constants
-                ),
-
-                config, // The robot configuration
-
-                () -> {
-                    // Boolean supplier that controls when the path will be mirrored for the red
-                    // alliance
-                    // This will flip the path being followed to the red side of the field.
-                    // THE ORIGIN WILL REMAIN ON THE BLUE SIDE
-                    var alliance = DriverStation.getAlliance();
-                    if (alliance.isPresent())
-                        return alliance.get() == DriverStation.Alliance.Red;
-                    return false;
-
-                },
-
-                this // Reference to this subsystem to set requirements
-        );
     }
 
     /**
@@ -177,20 +120,15 @@ public class Swerve extends SubsystemBase {
         Logger.recordOutput(Constants.SWERVE.LOG_PATH + "ModulePositions", state.ModulePositions);
         Logger.recordOutput(Constants.SWERVE.LOG_PATH + "ModuleTargets", state.ModuleTargets);
 
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "WHITE/targetspeed, CAN 7", state.ModuleTargets[0].speedMetersPerSecond);
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "WHITE/realspeed, CAN 7", state.ModuleStates[0].speedMetersPerSecond);
+        for (int i = 0; i < state.ModuleStates.length; i++) {
+            Logger.recordOutput(Constants.SWERVE.LOG_PATH + "Module" + i + "/TargetSpeed",
+                    state.ModuleTargets[i].speedMetersPerSecond);
+            Logger.recordOutput(Constants.SWERVE.LOG_PATH + "Module" + i + "/RealSpeed",
+                    state.ModuleStates[i].speedMetersPerSecond);
+        }
 
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "ORANGE/targetsped, CAN 5", state.ModuleTargets[1].speedMetersPerSecond);
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "ORANGE/realspeed, CAN 5", state.ModuleStates[1].speedMetersPerSecond);
-
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "TEAL/targetspeed, CAN 3", state.ModuleTargets[3].speedMetersPerSecond);
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "TEAL/realspeed, CAN 3", state.ModuleStates[3].speedMetersPerSecond);
-        
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "BLACK/targetspeed, CAN 9", state.ModuleTargets[2].speedMetersPerSecond);
-        Logger.recordOutput(Constants.SWERVE.LOG_PATH + "BLACK/realspeed, CAN 9", state.ModuleStates[2].speedMetersPerSecond);
-
-        // TODO: do we really need to run this?
-        swerve.periodic();
+        // CommandSwerveDrivetrain implements Subsystem and is registered with the scheduler,
+        // so its periodic() already runs once per loop. Don't call it again here.
     }
 
     @Override
