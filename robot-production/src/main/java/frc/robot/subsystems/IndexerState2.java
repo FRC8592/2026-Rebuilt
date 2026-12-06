@@ -29,7 +29,7 @@ public class IndexerState2 extends SubsystemBase{
         INDEXER.SPIN_G, 
         INDEXER.SPIN_ALLOWED_ERROR);
 
-        wantedState = IndexerState.RUNNING;
+        wantedState = IndexerState.STOP;
     }
 
     public enum IndexerState{
