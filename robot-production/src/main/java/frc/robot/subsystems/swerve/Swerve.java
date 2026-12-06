@@ -3,8 +3,6 @@
 // the WPILib BSD license file in the root directory of this project.
 package frc.robot.subsystems.swerve;
 
-import static edu.wpi.first.units.Units.RadiansPerSecond;
-
 import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
@@ -21,6 +19,7 @@ import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -30,7 +29,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.CodeConstants;
 import frc.robot.Constants;
 import frc.robot.Constants.FIELD;
-import frc.robot.Constants.FIELD;
+import frc.robot.Constants.SWERVE;
 import frc.robot.Robot;
 import frc.robot.helpers.SmoothingFilter;
 import frc.robot.helpers.Utils;
@@ -81,8 +80,8 @@ public class Swerve extends SubsystemBase {
                                                                    // neighbors :)
         snapToController.setTolerance(Math.toRadians(2.0)); // prevent chatter and oscillation
         SmartDashboard.putNumber("Heading Lock (deg)", 0.0);
-        SmartDashboard.putNumber("Face Field Point/X (m)", FIELD.BLUE_AIM_TARGET_X);
-        SmartDashboard.putNumber("Face Field Point/Y (m)", FIELD.BLUE_AIM_TARGET_Y);
+        SmartDashboard.putNumber("Face Field Point/X (m)",FIELD.BLUE_AIM_TARGET.getX());
+        SmartDashboard.putNumber("Face Field Point/Y (m)", FIELD.BLUE_AIM_TARGET.getY());
 
         
         swerve = drivetrain;
