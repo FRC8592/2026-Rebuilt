@@ -5,15 +5,10 @@
 package frc.robot;
 
 // import java.security.cert.Extension;
-import java.util.Set;
-
-import com.pathplanner.lib.auto.NamedCommands;
-import com.pathplanner.lib.events.EventTrigger;
 
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -28,7 +23,6 @@ import frc.robot.subsystems.Scoring;
 import frc.robot.subsystems.IntakeState.Rollers;
 import frc.robot.subsystems.IntakeState.Extension;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
-import frc.robot.subsystems.IntakeState.Intake2.IntakeState;
 import frc.robot.subsystems.IntakeState.Rollers.RollerState;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
