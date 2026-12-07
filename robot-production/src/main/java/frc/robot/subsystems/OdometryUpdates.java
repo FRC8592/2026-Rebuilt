@@ -74,9 +74,9 @@ public class OdometryUpdates extends SubsystemBase {
 
         // when the vision captures apriltag(s)
         if (!targets.isEmpty()) {
-            Logger.recordOutput(Constants.VISION.LOG_PATH + "DistanceMeters", distanceToTag);
-            Logger.recordOutput(Constants.VISION.LOG_PATH + "VisionPose", robotPosition);
             distanceToTag = vision.getTargets().get(0).bestCameraToTarget.getX();
+            Logger.recordOutput(Constants.VISION.LOG_PATH + vision.getCameraName() + "/DistanceMeters", distanceToTag);
+            Logger.recordOutput(Constants.VISION.LOG_PATH + vision.getCameraName() + "/VisionPose", robotPosition);
         }
 
         // Set the initial pose for the robot before the competition starts. It must be
@@ -100,9 +100,9 @@ public class OdometryUpdates extends SubsystemBase {
 
         }
 
-        Logger.recordOutput(Constants.VISION.LOG_PATH + "AmbiguityRatio", ambiguity);
-        Logger.recordOutput(Constants.VISION.LOG_PATH + "robotPosition", robotPosition);
-        Logger.recordOutput(Constants.VISION.LOG_PATH + "initialPose", initialPose);
+        Logger.recordOutput(Constants.VISION.LOG_PATH + vision.getCameraName() + "/AmbiguityRatio", ambiguity);
+        Logger.recordOutput(Constants.VISION.LOG_PATH + vision.getCameraName() + "/robotPosition", robotPosition);
+        Logger.recordOutput(Constants.VISION.LOG_PATH + vision.getCameraName() + "/initialPose", initialPose);
 
     }
 

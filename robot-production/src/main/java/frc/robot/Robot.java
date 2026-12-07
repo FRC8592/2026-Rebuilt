@@ -164,9 +164,6 @@ public class Robot extends LoggedRobot {
     Vision backvision = m_robotContainer.getBackVision();
     Vision rightvision = m_robotContainer.getRightVision();
     Vision leftvision = m_robotContainer.getLeftVision();
-    backvision.periodic();
-    rightvision.periodic();
-    leftvision.periodic();
 
     int backvisionCounter = backvision.getTargets().size();
     int rightVisionCounter = rightvision.getTargets().size();
