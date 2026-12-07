@@ -1,27 +1,46 @@
 package frc.robot.subsystems;
 
 import org.littletonrobotics.junction.Logger;
-
-import edu.wpi.first.wpilibj.SPI;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.Constants.SHOOTER;;
+import frc.robot.Constants.SHOOTER;
+import frc.robot.helpers.TalonFXControl;
 
-public class ShooterState2 extends SubsystemBase {
+public class ShooterState2 extends SubsystemBase {    
+    TalonFXControl leftMotor;
+    TalonFXControl rightMotor;
     private ShooterState wantedState;
     private ShooterState currentState;
 
     public ShooterState2() {
+        leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
+        rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
+
+        leftMotor.createSlot0();
+        leftMotor.createSlot1();
+        leftMotor.createSlot2();
+
+        leftMotor.setPID(SHOOTER.SHOOTER_P, SHOOTER.SHOOTER_I, SHOOTER.SHOOTER_D, SHOOTER.SHOOTER_S, SHOOTER.SHOOTER_V_SHORT, SHOOTER.SHOOTER_A, 0);
+        leftMotor.setPID(SHOOTER.SHOOTER_P, SHOOTER.SHOOTER_I, SHOOTER.SHOOTER_D, SHOOTER.SHOOTER_S, SHOOTER.SHOOTER_V_MEDIUM, SHOOTER.SHOOTER_A, 1);
+        leftMotor.setPID(SHOOTER.SHOOTER_P, SHOOTER.SHOOTER_I, SHOOTER.SHOOTER_D, SHOOTER.SHOOTER_S, SHOOTER.SHOOTER_V_LONG, SHOOTER.SHOOTER_A, 2);
+
+        leftMotor.setCurrentLimit(SHOOTER.SHOOTER_CURRENT_LIMIT);
+        leftMotor.applyConfig();
+        rightMotor.setCurrentLimit(SHOOTER.SHOOTER_CURRENT_LIMIT);
+        rightMotor.applyConfig();
 
         wantedState = ShooterState.STOPPED;
+        currentState = ShooterState.STOPPED;
+
+        SmartDashboard.putString("Shooter/CurrentState", currentState.toString());
     }
 
     public enum ShooterState {
         SPINNING_UP,
         RUNNING,
-        STOPPED,
+        STOPPED
     }
 
     public void setWantedState(ShooterState wantedState) {
@@ -33,21 +52,24 @@ public class ShooterState2 extends SubsystemBase {
             case SPINNING_UP -> ShooterState.SPINNING_UP;
             case RUNNING -> ShooterState.RUNNING;
             case STOPPED -> ShooterState.STOPPED;
-        }
+        };
     }
 
     private void applyState() {
         switch(currentState) {
             case SPINNING_UP:
-
+                leftMotor.setVoltage(12); //12 voltage is arbitrary
+                rightMotor.setVoltage(12);//12 voltage is arbitrary
             break;
             
             case RUNNING:
-            
+                leftMotor.setVoltage(12); //12 voltage is arbitrary
+                rightMotor.setVoltage(12); //12 voltage is arbitrary
             break;
 
             case STOPPED:
-
+                leftMotor.setVoltage(0);
+                rightMotor.setVoltage(0);
             break;
         }
     }
