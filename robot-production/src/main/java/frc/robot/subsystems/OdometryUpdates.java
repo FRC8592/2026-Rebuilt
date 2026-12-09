@@ -4,6 +4,8 @@
 
 package frc.robot.subsystems;
 
+import static edu.wpi.first.units.Units.Meters;
+
 import frc.robot.Constants;
 import frc.robot.subsystems.swerve.Swerve;
 import frc.robot.subsystems.vision.Vision;
@@ -93,7 +95,7 @@ public class OdometryUpdates extends SubsystemBase {
             } else {
                 // qualifying checks for poses derived from a single apriltag
                 if ((Math.abs(ambiguity) < VISION.MAX_ACCEPTABLE_AMBIGUITY) && (tagCount > 0)
-                        && (distanceToTag < VISION.REJECT_SINGLE_TAG_POSE_ESTIMATE_RANGE)) {
+                        && (distanceToTag < VISION.REJECT_SINGLE_TAG_POSE_ESTIMATE_RANGE.in(Meters))) {
                     swerve.addVisionMeasurement(robotPosition, timeStamp);
                 }
             }

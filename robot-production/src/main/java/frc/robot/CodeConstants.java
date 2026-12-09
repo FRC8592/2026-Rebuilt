@@ -1,7 +1,6 @@
 package frc.robot;
 
-import static edu.wpi.first.units.Units.*;
-
+import edu.wpi.first.units.measure.LinearVelocity;
 import frc.robot.subsystems.swerve.TunerConstants;
 
 /**
@@ -11,6 +10,7 @@ import frc.robot.subsystems.swerve.TunerConstants;
  */
 public final class CodeConstants {
   public final class SWERVE {
-    public static final double MAX_SPEED = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond);
+    // The modules' real top speed. The driver's limit is Constants.SWERVE.JOYSTICK_MAX_SPEED.
+    public static final LinearVelocity MAX_SPEED = TunerConstants.kSpeedAt12Volts;
   }
 }

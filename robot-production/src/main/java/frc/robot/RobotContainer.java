@@ -4,6 +4,8 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.MetersPerSecond;
+
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
@@ -14,6 +16,7 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.Constants.CONTROLLERS;
 import frc.robot.Constants.VISION;
+import frc.robot.Constants.Toggles;
 import frc.robot.subsystems.OdometryUpdates;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
@@ -26,12 +29,12 @@ public class RobotContainer {
       new CommandXboxController(CONTROLLERS.DRIVER_PORT);
 
   // Robot subsystems
-  private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+  private final CommandSwerveDrivetrain drivetrain;
   private final Swerve swerve;
 
   // CTRE's drive-state publisher. Its constructor starts the Phoenix SignalLogger, which is
   // what writes the .hoot files the SysId tool reads, so it stays wired even when SysId is off.
-  private final Telemetry driveTelemetry = new Telemetry(CodeConstants.SWERVE.MAX_SPEED);
+  private final Telemetry driveTelemetry = new Telemetry(CodeConstants.SWERVE.MAX_SPEED.in(MetersPerSecond));
 
   // Vision is optional on this chassis: null unless toggles.useVision is true.
   private final Vision vision;
@@ -49,14 +52,25 @@ public class RobotContainer {
    * The container for the robot. Contains subsystems, OI devices, and commands.
    */
   public RobotContainer() {
-    swerve = new Swerve(drivetrain);
-    drivetrain.registerTelemetry(driveTelemetry::telemeterize);
+    if (Toggles.useDrive) {
+      drivetrain = TunerConstants.createDrivetrain();
+      drivetrain.registerTelemetry(driveTelemetry::telemeterize);
+      swerve = new Swerve(drivetrain);
+    } else {
+      swerve = null;
+      drivetrain = null;
+    }
 
-    if (Constants.Toggles.useVision) {
+    if (Toggles.useVision) {
       vision = new Vision(VISION.CAMERA_NAME, Constants.VISION.CAMERA_OFFSETS);
-      odometryUpdates = new OdometryUpdates(vision, swerve);
     } else {
       vision = null;
+    }
+
+    // Vision poses go into swerve odometry, so there's nothing to update without a drivetrain.
+    if (Toggles.useVision && Toggles.useDrive) {
+      odometryUpdates = new OdometryUpdates(vision, swerve);
+    } else {
       odometryUpdates = null;
     }
 
@@ -76,7 +90,7 @@ public class RobotContainer {
   private void configureBindings() {
     // SysId takes over the face buttons, so it's one mode or the other. Pick the routine with
     // drivetrain.setSysIdRoutine(...) before running, or leave it on the default (steer).
-    if (Constants.Toggles.useSysId) {
+    if (Toggles.useSysId && Toggles.useDrive) {
       driverController.a().whileTrue(swerve.sysIdQuasistatic(SysIdRoutine.Direction.kForward));
       driverController.b().whileTrue(swerve.sysIdQuasistatic(SysIdRoutine.Direction.kReverse));
       driverController.x().whileTrue(swerve.sysIdDynamic(SysIdRoutine.Direction.kForward));
@@ -84,33 +98,37 @@ public class RobotContainer {
       return;
     }
 
-    RESET_HEADING.onTrue(swerve.runOnce(() -> swerve.resetHeading()));
-    SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setSnailMode()));
-    LESS_SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setLessSlowMode()));
+    if (Toggles.useDrive) {
+      RESET_HEADING.onTrue(swerve.runOnce(() -> swerve.resetHeading()));
+      SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setSnailMode()));
+      LESS_SLOW_MODE.onTrue(swerve.runOnce(() -> swerve.setLessSlowMode()));
 
-    ROBOT_RELATIVE.onTrue(Commands.runOnce(() -> swerve.setRobotRelative(true)).ignoringDisable(true))
-        .onFalse(Commands.runOnce(() -> swerve.setRobotRelative(false)).ignoringDisable(true));
+      ROBOT_RELATIVE.onTrue(Commands.runOnce(() -> swerve.setRobotRelative(true)).ignoringDisable(true))
+          .onFalse(Commands.runOnce(() -> swerve.setRobotRelative(false)).ignoringDisable(true));
 
-    HEADING_LOCK.whileTrue(swerve.run(() -> {
-      ChassisSpeeds speeds = swerve.processJoystickInputs(-driverController.getLeftX(),
-          -driverController.getLeftY(), 0.0);
+      HEADING_LOCK.whileTrue(swerve.run(() -> {
+        ChassisSpeeds speeds = swerve.processJoystickInputs(-driverController.getLeftX(),
+            -driverController.getLeftY(), 0.0);
 
-      swerve.driveAtHeading(speeds);
-    }));
+        swerve.driveAtHeading(speeds);
+      }));
 
-    LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake()))
-        .onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
+      LOCK_WHEELS.onTrue(swerve.run(() -> swerve.brake()))
+          .onFalse(swerve.runOnce(() -> swerve.getCurrentCommand().cancel()));
+    }
   }
 
   /**
    * Place any default subsystem commands here
    */
   private void configureDefaults() {
-    // Set the swerve's default command to drive with joysticks
-    setDefaultCommand(swerve, swerve.run(() -> {
-      swerve.drive(swerve.processJoystickInputs(-driverController.getLeftX(),
-          -driverController.getLeftY(), -driverController.getRightX()));
-    }).withInterruptBehavior(InterruptionBehavior.kCancelSelf));
+    if (Toggles.useDrive) {
+      // Set the swerve's default command to drive with joysticks
+      setDefaultCommand(swerve, swerve.run(() -> {
+        swerve.drive(swerve.processJoystickInputs(-driverController.getLeftX(),
+            -driverController.getLeftY(), -driverController.getRightX()));
+      }).withInterruptBehavior(InterruptionBehavior.kCancelSelf));
+    }
   }
 
   /**

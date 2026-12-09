@@ -3,6 +3,8 @@
 // the WPILib BSD license file in the root directory of this project.
 package frc.robot.subsystems.swerve;
 
+import static edu.wpi.first.units.Units.MetersPerSecond;
+import static edu.wpi.first.units.Units.Radians;
 import static edu.wpi.first.units.Units.RadiansPerSecond;
 import org.littletonrobotics.junction.Logger;
 
@@ -25,6 +27,7 @@ import frc.robot.Constants;
 import frc.robot.Constants.SWERVE;
 import frc.robot.Robot;
 import frc.robot.helpers.SmoothingFilter;
+import frc.utils.stormconfig.PidGains;
 
 public class Swerve extends SubsystemBase {
 
@@ -39,15 +42,15 @@ public class Swerve extends SubsystemBase {
 
     private CommandSwerveDrivetrain swerve;
     private final SwerveRequest.FieldCentric fieldCentric =
-            new SwerveRequest.FieldCentric().withDeadband(CodeConstants.SWERVE.MAX_SPEED * 0.01)
-                    .withRotationalDeadband(Constants.SWERVE.MAX_ANGULAR_RATE.in(RadiansPerSecond) * 0.01) // Add a 1%
+            new SwerveRequest.FieldCentric().withDeadband(CodeConstants.SWERVE.MAX_SPEED.times(0.01))
+                    .withRotationalDeadband(Constants.SWERVE.JOYSTICK_MAX_ROTATION.times(0.01)) // Add a 1%
                                                                             // deadband
                     .withDriveRequestType(DriveRequestType.Velocity); // Use closed-loop control for
                                                                       // drive motors
 
     private final SwerveRequest.RobotCentric robotCentric =
-            new SwerveRequest.RobotCentric().withDeadband(CodeConstants.SWERVE.MAX_SPEED * 0.01)
-                    .withRotationalDeadband(Constants.SWERVE.MAX_ANGULAR_RATE.in(RadiansPerSecond) * 0.01)
+            new SwerveRequest.RobotCentric().withDeadband(CodeConstants.SWERVE.MAX_SPEED.times(0.01))
+                    .withRotationalDeadband(Constants.SWERVE.JOYSTICK_MAX_ROTATION.times(0.01))
                     .withDriveRequestType(DriveRequestType.Velocity);
 
     private SwerveRequest.SwerveDriveBrake X_Mode =
@@ -59,22 +62,27 @@ public class Swerve extends SubsystemBase {
         smoothingFilter = new SmoothingFilter(SWERVE.TRANSLATION_SMOOTHING_AMOUNT,
                 SWERVE.TRANSLATION_SMOOTHING_AMOUNT, SWERVE.ROTATION_SMOOTHING_AMOUNT);
 
-        snapToController =
-                new PIDController(SWERVE.SNAP_TO_kP, SWERVE.SNAP_TO_kI, SWERVE.SNAP_TO_kD); // Turns
-                                                                                            // the
-                                                                                            // robot
-                                                                                            // to a
-                                                                                            // set
-                                                                                            // heading
+        // Turns the robot to a set heading. The gains are set by applySnapToGains().
+        snapToController = new PIDController(0.0, 0.0, 0.0);
+        applySnapToGains();
         snapToController.enableContinuousInput(-Math.PI, Math.PI); // makes -pi and pi friendly
                                                                    // neighbors :)
-        snapToController.setTolerance(Math.toRadians(2.0)); // prevent chatter and oscillation
+        snapToController.setTolerance(SWERVE.SNAP_TO_TOLERANCE.in(Radians)); // prevent chatter and oscillation
     SmartDashboard.putNumber("Heading Lock (deg)", 0.0);
 
         
         swerve = drivetrain;
 
 
+    }
+
+    /**
+     * Copies the config's heading-snap gains into the controller. It's its own method so it can
+     * be re-run when the gains change.
+     */
+    private void applySnapToGains() {
+        PidGains gains = SWERVE.SNAP_TO_GAINS;
+        snapToController.setPID(gains.kP(), gains.kI(), gains.kD());
     }
 
     /**
@@ -347,11 +355,9 @@ public void driveAtHeading(ChassisSpeeds speeds) {
                 : -(Math.pow(Math.abs(rawRot), SWERVE.JOYSTICK_EXPONENT)));
 
 
-        driveTranslateX *=
-                SWERVE.TRANSLATE_POWER_FAST * SWERVE.MAX_TRANSLATIONAL_VELOCITY_METERS_PER_SECOND;
-        driveTranslateY *=
-                SWERVE.TRANSLATE_POWER_FAST * SWERVE.MAX_TRANSLATIONAL_VELOCITY_METERS_PER_SECOND;
-        driveRotate *= SWERVE.ROTATE_POWER_FAST * Constants.SWERVE.MAX_ROTATIONAL_VELOCITY.in(RadiansPerSecond);
+        driveTranslateX *= SWERVE.TRANSLATE_POWER_FAST * SWERVE.JOYSTICK_MAX_SPEED.in(MetersPerSecond);
+        driveTranslateY *= SWERVE.TRANSLATE_POWER_FAST * SWERVE.JOYSTICK_MAX_SPEED.in(MetersPerSecond);
+        driveRotate *= SWERVE.ROTATE_POWER_FAST * SWERVE.JOYSTICK_MAX_ROTATION.in(RadiansPerSecond);
 
         Logger.recordOutput(Constants.SWERVE.LOG_PATH + "TranslateY", driveTranslateY);
         Logger.recordOutput(Constants.SWERVE.LOG_PATH + "TranslateX", driveTranslateX);
