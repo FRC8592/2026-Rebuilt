@@ -123,16 +123,22 @@ public class Vision extends SubsystemBase {
         double[] viewedAprilTags = result.getTargets().stream().map(PhotonTrackedTarget::getFiducialId)
                 .mapToDouble(Integer::doubleValue).toArray();
 
-        SmartDashboard.putNumberArray(getName(), viewedAprilTags);
-        Logger.recordOutput(Vision.LOG_PATH + "aprilTags", viewedAprilTags);
+        
 
-        result.getTargets().forEach(aTarget -> {
+        if(result.getTargets().isEmpty()) {
+            SmartDashboard.putString("AprilTags", "");
+        } else {
+            SmartDashboard.putNumberArray("AprilTags", viewedAprilTags);
+        Logger.recordOutput(Vision.LOG_PATH + "aprilTags", viewedAprilTags);
+            result.getTargets().forEach(aTarget -> {
             double distanceInMeters = getDistanceToTarget(aTarget);
             int aprilTagId = aTarget.getFiducialId();
 
             SmartDashboard.putNumber(Integer.toString(aprilTagId)+" distance in meters", distanceInMeters);
               Logger.recordOutput(Vision.LOG_PATH + "aprilTags-"+aprilTagId, "distanceInMeters: "+distanceInMeters);
         });
+        }
+        
 
     }
 
