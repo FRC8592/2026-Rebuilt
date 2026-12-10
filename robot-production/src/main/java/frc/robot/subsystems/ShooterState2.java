@@ -1,20 +1,26 @@
 package frc.robot.subsystems;
 
 import org.littletonrobotics.junction.Logger;
+
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.Constants;
 import frc.robot.Constants.SHOOTER;
 import frc.robot.helpers.TalonFXControl;
 
 public class ShooterState2 extends SubsystemBase {    
     TalonFXControl leftMotor;
     TalonFXControl rightMotor;
+    private Scoring shooter;
     private ShooterState wantedState;
     private ShooterState currentState;
 
     public ShooterState2() {
+        shooter = new Scoring();
         leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
         rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
 
@@ -63,8 +69,13 @@ public class ShooterState2 extends SubsystemBase {
             break;
             
             case RUNNING:
-                leftMotor.setVoltage(12); //12 voltage is arbitrary
-                rightMotor.setVoltage(12); //12 voltage is arbitrary
+                if (distance <= 2.0){
+                    shooter.runAtSpeed(shooterSpeed, 0);
+                } else if (2.0 < distance && distance <= 4.0) {
+                    shooter.runAtSpeed(shooterSpeed, 1);
+                } else {
+                    shooter.runAtSpeed(shooterSpeed, 2);
+                }
             break;
 
             case STOPPED:
