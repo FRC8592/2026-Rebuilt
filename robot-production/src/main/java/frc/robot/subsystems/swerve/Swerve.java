@@ -73,7 +73,29 @@ public class Swerve extends SubsystemBase {
         
         swerve = drivetrain;
 
+        publishSwerveDriveWidget();
+    }
 
+    /**
+     * Publishes the drivetrain as a "SwerveDrive" widget (Elastic, Shuffleboard) under
+     * SmartDashboard/Swerve Drive. Needs {@link #swerve} set, since the getters read its state
+     * whenever NetworkTables updates.
+     */
+    private void publishSwerveDriveWidget() {
+        // Same order as the modules passed to TunerConstants.createDrivetrain()
+        String[] moduleNames = {"Front Left", "Front Right", "Back Left", "Back Right"};
+
+        SmartDashboard.putData("Swerve Drive", builder -> {
+            builder.setSmartDashboardType("SwerveDrive");
+            builder.addDoubleProperty("Robot Angle", () -> getYaw().getDegrees(), null);
+            for (int i = 0; i < moduleNames.length; i++) {
+                final int idx = i;
+                builder.addDoubleProperty(moduleNames[idx] + " Angle",
+                        () -> swerve.getState().ModuleStates[idx].angle.getDegrees(), null);
+                builder.addDoubleProperty(moduleNames[idx] + " Velocity",
+                        () -> swerve.getState().ModuleStates[idx].speedMetersPerSecond, null);
+            }
+        });
     }
 
     /**
