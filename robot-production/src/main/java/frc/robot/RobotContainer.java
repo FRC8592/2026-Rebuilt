@@ -152,8 +152,8 @@ public class RobotContainer {
 
     ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
 
-    SHOOT.onTrue(scoring.indexer.runIndexerCommand()).onFalse(scoring.indexer.stopCommand());
-    SHOOT_REVERSE.onTrue(scoring.indexer.runReverseIndexerCommand()).onFalse (scoring.indexer.stopCommand()); 
+    SHOOT.onTrue(indexer.setWantedStateCommand(IndexerState.RUNNING)).onFalse(indexer.setWantedStateCommand(IndexerState.STOP));
+    SHOOT_REVERSE.onTrue(indexer.setWantedStateCommand(IndexerState.REVERSE_RUNNING)).onFalse (indexer.setWantedStateCommand(IndexerState.STOP)); 
 
     // RESET_TURRET.onTrue(scoring.turret.resetPosCommand());
 
