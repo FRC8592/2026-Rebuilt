@@ -17,6 +17,8 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.DeferredCommand;
 import edu.wpi.first.wpilibj2.command.WaitCommand;
 import frc.robot.Robot;
+import frc.robot.subsystems.IndexerState2;
+import frc.robot.subsystems.IndexerState2.IndexerState;
 import frc.robot.subsystems.Scoring;
 
 /**
@@ -26,6 +28,7 @@ import frc.robot.subsystems.Scoring;
 public final class AutoManager {
     private static SendableChooser<Command> pathPlannerAutos;
     private static Scoring scoring;
+    private static IndexerState2 indexer;
 
     /**
      * Load all autos and broadcast the chooser.
@@ -78,21 +81,21 @@ public final class AutoManager {
 
             // Combine multiple path commands with wait time
             Command doubleSwipeAuto = halfDoubleFirstCommand.andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(new WaitCommand(0.9))
-                                                        .andThen(scoring.indexer.runIndexerCommand())
-                                                        .andThen(new WaitCommand(3))
-                                                        .andThen(scoring.indexer.stopCommand())
-                                                        .andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(halfDoubleSecondCommand)
-                                                        .andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(new WaitCommand(0.9))
-                                                        .andThen(scoring.indexer.runIndexerCommand())
-                                                        .andThen(new WaitCommand(3))
-                                                        .andThen(scoring.indexer.stopCommand())
-                                                        .andThen(scoring.toggleTrackingCommand());
+                                                         .andThen(new WaitCommand(0.9))
+                                                         .andThen(indexer.setWantedStateCommand(IndexerState.RUNNING))
+                                                         .andThen(new WaitCommand(3))
+                                                         .andThen(indexer.setWantedStateCommand(IndexerState.STOP))
+                                                         .andThen(scoring.toggleTrackingCommand())
+                                                         .andThen(halfDoubleSecondCommand)
+                                                         .andThen(scoring.toggleTrackingCommand())
+                                                         .andThen(new WaitCommand(0.9))
+                                                         .andThen(indexer.setWantedStateCommand(IndexerState.RUNNING))
+                                                         .andThen(new WaitCommand(3))
+                                                         .andThen(indexer.setWantedStateCommand(IndexerState.STOP))
+                                                         .andThen(scoring.toggleTrackingCommand());
 
             // Added the double swipe auto command to the auto chooser
-            pathPlannerAutos.addOption("Double Half Right", doubleSwipeAuto);
+            // pathPlannerAutos.addOption("Double Half Right", doubleSwipeAuto);
 
         } catch (Exception e) {
             // Catch and report any errors that occured

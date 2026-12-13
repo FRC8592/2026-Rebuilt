@@ -21,9 +21,11 @@ import frc.robot.subsystems.IntakeState.Extension;
 import frc.robot.subsystems.IntakeState.Extension.ExtensionState;
 import frc.robot.subsystems.IntakeState.Rollers;
 import frc.robot.subsystems.IntakeState.Rollers.RollerState;
+import frc.robot.subsystems.IndexerState2;
 import frc.robot.subsystems.LEDs;
 import frc.robot.subsystems.OdometryUpdates;
 import frc.robot.subsystems.Scoring;
+import frc.robot.subsystems.IndexerState2.IndexerState;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
 import frc.robot.subsystems.swerve.TunerConstants;
@@ -50,6 +52,7 @@ public class RobotContainer {
 
   public final Extension extension;
   public final Rollers rollers;
+  public final IndexerState2 indexer;
 
 
   // Driver Controls
@@ -91,7 +94,8 @@ public class RobotContainer {
   public RobotContainer() {
     leds = new LEDs();
     swerve = new Swerve(drivetrain);
-    scoring = new Scoring(swerve, leds);
+    indexer = new IndexerState2();
+    scoring = new Scoring(swerve, leds, indexer);
     visionBack = new Vision(VISION.CAMERA_NAME_BACK, Constants.VISION.CAMERA_OFFSETS_BACK);
     visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, Constants.VISION.CAMERA_OFFSETS_RIGHT);
     visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, Constants.VISION.CAMERA_OFFSETS_LEFT);
@@ -151,8 +155,8 @@ public class RobotContainer {
 
     ENABLE_TRACKING.onTrue(scoring.toggleTrackingCommand());
 
-    SHOOT.onTrue(scoring.indexer.runIndexerCommand()).onFalse(scoring.indexer.stopCommand());
-    SHOOT_REVERSE.onTrue(scoring.indexer.runReverseIndexerCommand()).onFalse (scoring.indexer.stopCommand()); 
+    SHOOT.onTrue(indexer.setWantedStateCommand(IndexerState.RUNNING)).onFalse(indexer.setWantedStateCommand(IndexerState.STOP));
+    SHOOT_REVERSE.onTrue(indexer.setWantedStateCommand(IndexerState.REVERSE_RUNNING)).onFalse (indexer.setWantedStateCommand(IndexerState.STOP)); 
 
     // RESET_TURRET.onTrue(scoring.turret.resetPosCommand());
 
@@ -179,6 +183,8 @@ public class RobotContainer {
 
     extension.setWantedStateCommand(ExtensionState.STOP);
     rollers.setWantedStateCommand(RollerState.STOP);
+
+    indexer.setWantedState(IndexerState.STOP);
   }
 
   /**

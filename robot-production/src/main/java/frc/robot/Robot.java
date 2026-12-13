@@ -256,7 +256,7 @@ public class Robot extends LoggedRobot {
     SmartDashboard.putNumber(TELOP_TIME_KEY, TELEOP_TIME);
     // Stop any mechanisms that remain running after autonomous or last teleop session
     m_robotContainer.scoring.disableTrackingCommand();
-    m_robotContainer.scoring.indexer.stopCommand();
+    // m_robotContainer.scoring.indexer.stopCommand();
     m_robotContainer.extension.setWantedStateCommand(ExtensionState.STOP);
     m_robotContainer.rollers.setWantedStateCommand(RollerState.STOP);
 
