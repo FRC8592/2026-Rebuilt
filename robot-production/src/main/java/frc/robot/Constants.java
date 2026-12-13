@@ -567,6 +567,15 @@ public final class Constants {
 		public static final double TURRET_ANGLE_OFFSET = C.get("TURRET.TURRET_ANGLE_OFFSET");
 	}
 
+	public static final class FIELD {
+		// Fails with a clear message if this robot's config doesn't set every value below
+		static {
+			C.require("FIELD", "Constants.FIELD");
+		}
+
+		public static final Pose2d BLUE_AIM_TARGET = C.get("FIELD.BLUE_AIM_TARGET");
+	}
+
 	public static final class LEDS {
 		// Fails with a clear message if this robot's config doesn't set every value below
 		static {
