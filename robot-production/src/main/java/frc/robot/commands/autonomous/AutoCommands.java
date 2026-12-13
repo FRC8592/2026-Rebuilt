@@ -20,7 +20,6 @@ import frc.robot.subsystems.IntakeState.Rollers;
 public final class AutoCommands {
     public static void registerNamedCommands(Scoring scoring, Extension extension, Rollers rollers, IndexerState2 indexer) {
         NamedCommands.registerCommand("Shoot", indexer.setWantedStateCommand(IndexerState.RUNNING));
-        NamedCommands.registerCommand("Reverse Shoot", indexer.setWantedStateCommand(IndexerState.REVERSE_RUNNING));
         NamedCommands.registerCommand("StopShoot", indexer.setWantedStateCommand(IndexerState.STOP));
         NamedCommands.registerCommand("ToggleHubTracking", scoring.toggleTrackingCommand());
 
