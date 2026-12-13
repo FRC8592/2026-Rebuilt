@@ -4,6 +4,7 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.Constants;
 import frc.robot.Constants.SCORING;
 import frc.robot.Constants.SHOOTER;
 import frc.robot.helpers.TalonFXControl;
@@ -33,9 +34,16 @@ public class Shooter extends SubsystemBase {
      * Set the current limit of the shooter motor
      */
     public Shooter() {
-        leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true);
-        rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true);
+        /**
+         * Flywheel and Backwheel Motor initialization and their respective configurations
+         */
+        leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
+        rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
 
+        /**
+         * Shooter PID Tuning Configuration and Constants
+         */
+        
         leftMotor.createSlot0();
         leftMotor.createSlot1();
         leftMotor.createSlot2();
@@ -50,7 +58,7 @@ public class Shooter extends SubsystemBase {
         rightMotor.applyConfig();
 
         //Set the Shooter Right Motor to follow the Left Shooter Motor in the inverse direction
-        rightMotor.setFollower(leftMotor, MotorAlignmentValue.Opposed);
+        rightMotor.setFollower(leftMotor, true);
 
         SmartDashboard.putNumber("sP", SHOOTER.SHOOTER_P);
         SmartDashboard.putNumber("sI", SHOOTER.SHOOTER_I);
@@ -180,20 +188,18 @@ public class Shooter extends SubsystemBase {
 
     @Override
     public void periodic() {
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Shooter Set Vel", targetShooterRPM);
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Shooter Left Real Vel RPM",
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Set Vel", targetShooterRPM);
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Left Real Vel RPM",
                 leftMotor.getVelocity() * 60d);
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Shooter Right Real Vel RPM",
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Right Real Vel RPM",
                 rightMotor.getVelocity() * 60d);
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Left Shooter Motor Voltage", 
-                leftMotor.getVoltage());
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Right Shooter Motor Voltage",
-                rightMotor.getVoltage());
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Left Flywheel Motor Current",
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Left Flywheel Motor Current",
                 leftMotor.getCurrent());
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Right Flywheel Motor Current",
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Right Flywheel Motor Current",
                 rightMotor.getCurrent());
-        Logger.recordOutput(SHOOTER.LOG_PATH + "Shooter Tolerance", isWithin());
+        Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Tolerance", isWithin());
+        leftMotor.motorLogging(Constants.SHOOTER.LOG_PATH);
+        rightMotor.motorLogging(Constants.SHOOTER.LOG_PATH);
     }
 
 }
