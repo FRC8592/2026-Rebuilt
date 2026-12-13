@@ -40,14 +40,14 @@ public class Vision extends SubsystemBase {
      * @param camOffsets camera position relative to the robot center
      */
     public Vision(String camName, Transform3d camOffsets) {
-        initializeCommon(camName, camOffsets);
-    }
-
-    private void initializeCommon(String camName, Transform3d camOffsets) {
         aprilTagFieldLayout = AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltAndymark);
 
         camera = new PhotonCamera(camName);
         estimator = new PhotonPoseEstimator(aprilTagFieldLayout, camOffsets);
+    }
+
+    public String getCameraName() {
+        return camera.getName();
     }
 
     /**
@@ -65,7 +65,7 @@ public class Vision extends SubsystemBase {
     public Vision(String camName, Transform3d camOffsets, int calibrationWidth,
             int calibrationHeight, double calibrationAvgErrorPx, double calibrationErrorStdPx,
             int fps) {
-        initializeCommon(camName, camOffsets);
+        this(camName, camOffsets);
 
         visionSim = new VisionSystemSim("photonvision");
         visionSim.addAprilTags(aprilTagFieldLayout);
@@ -87,6 +87,7 @@ public class Vision extends SubsystemBase {
     @Override
     public void periodic() {
         results = camera.getAllUnreadResults(); // MUST ONLY CALL THIS METHOD ONCE PER LOOP
+        int tagCount = 0;
 
         if (!results.isEmpty()) {
             // Get the latest result from the camera and check if it contains an apriltag
@@ -95,12 +96,19 @@ public class Vision extends SubsystemBase {
 
             if (targetVisible) { // At least one AprilTag was seen by the camera
                 targetAmbiguity = result.getBestTarget().getPoseAmbiguity();
+                tagCount = result.getTargets().size();
             } else {
                 targetAmbiguity = -10.0; // A large value to differentiate clearly
             }
         }
 
-        SmartDashboard.putNumber("Tag Count", results.size());
+        else {
+            targetVisible = false;
+            targetAmbiguity = -10.0; // A large value to differentiate clearly
+        }
+        
+        SmartDashboard.putNumber("Frame Count", results.size());
+        SmartDashboard.putNumber("Tag Count", tagCount);
         // SmartDashboard.putData("VisionSimField", visionSim.getDebugField());
     }
 
