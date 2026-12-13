@@ -4,6 +4,7 @@ import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
@@ -18,11 +19,13 @@ public class ShooterState2 extends SubsystemBase {
     private Scoring shooter;
     private ShooterState wantedState;
     private ShooterState currentState;
+    private Translation2d shooter;
 
     public ShooterState2() {
         shooter = new Scoring();
         leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
         rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
+        shooter = new Translation2d();
 
         leftMotor.createSlot0();
         leftMotor.createSlot1();
