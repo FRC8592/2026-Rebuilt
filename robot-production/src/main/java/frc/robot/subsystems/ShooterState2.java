@@ -16,16 +16,21 @@ import frc.robot.helpers.TalonFXControl;
 public class ShooterState2 extends SubsystemBase {    
     TalonFXControl leftMotor;
     TalonFXControl rightMotor;
-    private Scoring shooter;
     private ShooterState wantedState;
     private ShooterState currentState;
-    private Translation2d shooter;
+    private Shooter shooter;
+    private Pose2d currentRobotPose;
+    private Pose2d currentTargetPose;
+    private double targetDistance;
+    private double shooterSpeed;
 
     public ShooterState2() {
-        shooter = new Scoring();
         leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
         rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
-        shooter = new Translation2d();
+        currentRobotPose = new Pose2d();
+        currentTargetPose = new Pose2d();
+        targetDistance = currentRobotPose.getTranslation().getDistance(currentTargetPose.getTranslation());
+        shooterSpeed = shooter.shootSpeed(targetDistance) + shooter.getShooterSpeedOffset();;
 
         leftMotor.createSlot0();
         leftMotor.createSlot1();
@@ -72,9 +77,9 @@ public class ShooterState2 extends SubsystemBase {
             break;
             
             case RUNNING:
-                if (distance <= 2.0){
+                if (targetDistance <= 2.0){
                     shooter.runAtSpeed(shooterSpeed, 0);
-                } else if (2.0 < distance && distance <= 4.0) {
+                } else if (2.0 < targetDistance && targetDistance <= 4.0) {
                     shooter.runAtSpeed(shooterSpeed, 1);
                 } else {
                     shooter.runAtSpeed(shooterSpeed, 2);
