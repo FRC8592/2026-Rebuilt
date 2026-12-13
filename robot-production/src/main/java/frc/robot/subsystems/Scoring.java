@@ -23,7 +23,8 @@ public class Scoring extends SubsystemBase {
     Swerve swerve; // Passed into the constructor so that we can get the current robot pose for tracking
     public Turret turret;
     public Shooter shooter;
-    public Indexer indexer;
+    // public Indexer indexer;
+    private IndexerState2 indexer;
     public LEDs leds;
 
     private boolean trackingTarget = false;
@@ -42,13 +43,14 @@ public class Scoring extends SubsystemBase {
      * 
      * @param swerve Newton swerve drive object
      */
-    public Scoring(Swerve swerve, LEDs leds) {
+    public Scoring(Swerve swerve, LEDs leds, IndexerState2 indexer) {
         this.swerve = swerve;
         this.leds = leds;
+        this.indexer = indexer;
 
         turret = new Turret();
         shooter = new Shooter();
-        indexer = new Indexer();
+        // indexer = new Indexer();
 
         SmartDashboard.putNumber("shooterV", 0.0);
         SmartDashboard.putNumber("SOTMdt", 0.2);
@@ -142,14 +144,6 @@ public class Scoring extends SubsystemBase {
 
     public Command disableTrackingCommand() {
         return this.runOnce(() -> disableTracking());
-    }
-
-    public boolean IndexerJamming() {
-        if(indexer.getIndexerCurrent() > 50){
-            return true;
-        } else {
-            return false;
-        }
     }
 
     /**
@@ -351,21 +345,21 @@ public class Scoring extends SubsystemBase {
         targetDistance = currentRobotPose.getTranslation().getDistance(currentTargetPose.getTranslation());
         Logger.recordOutput(Constants.SCORING.LOG_PATH + "Target Distance", targetDistance);
 
-        if (indexer.indexerRunning) {
+        if (indexer.isRunning()) {
             leds.displayindexerRunningForward();
         }
 
-        if (indexer.reverseIndexerRunning) {
+        if (indexer.isReverseRunning()) {
             leds.displayindexerRunningReverse();
         }
 
-        if (indexer.indexerJamming) {
+        if (indexer.isJamming()) {
             SmartDashboard.putBoolean("Indexer Jamming", true);
         } 
         
 
         if (trackingTarget) {
-            if (indexer.indexerRunning) {
+            if (indexer.isRunning()) {
                 leds.displayindexerRunningForward();
             }
             else if (turret.canShoot()) {
@@ -414,7 +408,7 @@ public class Scoring extends SubsystemBase {
             
         } else {
             // Shut down the shooter motors. The turret will hold the last position, so we don't need to send any command to it.
-            if (!overrideTracking && !DriverStation.isDisabled() && !indexer.indexerRunning) {
+            if (!overrideTracking && !DriverStation.isDisabled() && !indexer.isRunning()) {
                 leds.setOff();
                 shooter.stop();
             }

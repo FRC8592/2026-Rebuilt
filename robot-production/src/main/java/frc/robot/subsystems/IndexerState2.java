@@ -77,6 +77,22 @@ public class IndexerState2 extends SubsystemBase{
         Logger.recordOutput("Indexer/CurrentState", currentState.toString());
         applyState();
     }
+
+    public boolean isJamming() {
+        if(spinMotor.getCurrent() > 50){
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public boolean isRunning(){
+        return spinMotor.getVelocity() > 0;
+    }
+
+    public boolean isReverseRunning(){
+        return spinMotor.getVelocity() < 0;
+    }
 }
 
 

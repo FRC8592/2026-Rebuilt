@@ -77,22 +77,22 @@ public final class AutoManager {
             Command halfDoubleSecondCommand = AutoBuilder.followPath(halfRightTwoSecond);
 
             // Combine multiple path commands with wait time
-            Command doubleSwipeAuto = halfDoubleFirstCommand.andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(new WaitCommand(0.9))
-                                                        .andThen(scoring.indexer.runIndexerCommand())
-                                                        .andThen(new WaitCommand(3))
-                                                        .andThen(scoring.indexer.stopCommand())
-                                                        .andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(halfDoubleSecondCommand)
-                                                        .andThen(scoring.toggleTrackingCommand())
-                                                        .andThen(new WaitCommand(0.9))
-                                                        .andThen(scoring.indexer.runIndexerCommand())
-                                                        .andThen(new WaitCommand(3))
-                                                        .andThen(scoring.indexer.stopCommand())
-                                                        .andThen(scoring.toggleTrackingCommand());
+            // Command doubleSwipeAuto = halfDoubleFirstCommand.andThen(scoring.toggleTrackingCommand())
+            //                                             .andThen(new WaitCommand(0.9))
+            //                                             .andThen(scoring.indexer.runIndexerCommand())
+            //                                             .andThen(new WaitCommand(3))
+            //                                             .andThen(scoring.indexer.stopCommand())
+            //                                             .andThen(scoring.toggleTrackingCommand())
+            //                                             .andThen(halfDoubleSecondCommand)
+            //                                             .andThen(scoring.toggleTrackingCommand())
+            //                                             .andThen(new WaitCommand(0.9))
+            //                                             .andThen(scoring.indexer.runIndexerCommand())
+            //                                             .andThen(new WaitCommand(3))
+            //                                             .andThen(scoring.indexer.stopCommand())
+            //                                             .andThen(scoring.toggleTrackingCommand());
 
             // Added the double swipe auto command to the auto chooser
-            pathPlannerAutos.addOption("Double Half Right", doubleSwipeAuto);
+            // pathPlannerAutos.addOption("Double Half Right", doubleSwipeAuto);
 
         } catch (Exception e) {
             // Catch and report any errors that occured

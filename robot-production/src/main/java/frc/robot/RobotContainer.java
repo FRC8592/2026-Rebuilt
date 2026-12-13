@@ -93,7 +93,8 @@ public class RobotContainer {
   public RobotContainer() {
     leds = new LEDs();
     swerve = new Swerve(drivetrain);
-    scoring = new Scoring(swerve, leds);
+    indexer = new IndexerState2();
+    scoring = new Scoring(swerve, leds, indexer);
     visionBack = new Vision(VISION.CAMERA_NAME_BACK, Constants.VISION.CAMERA_OFFSETS_BACK);
     visionRight = new Vision(VISION.CAMERA_NAME_RIGHT, Constants.VISION.CAMERA_OFFSETS_RIGHT);
     visionLeft = new Vision(VISION.CAMERA_NAME_LEFT, Constants.VISION.CAMERA_OFFSETS_LEFT);
@@ -104,7 +105,6 @@ public class RobotContainer {
 
     extension = new Extension();
     rollers = new Rollers();
-    indexer = new IndexerState2();
 
     configureBindings();
     configureDefaults();

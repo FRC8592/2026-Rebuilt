@@ -17,11 +17,11 @@ import frc.robot.subsystems.IntakeState.Rollers;
 
 public final class AutoCommands {
     public static void registerNamedCommands(Scoring scoring, Extension extension, Rollers rollers) {
-        NamedCommands.registerCommand("Shoot", scoring.indexer.runIndexerCommand());
-        NamedCommands.registerCommand("StopShoot", scoring.indexer.stopCommand());
+        // NamedCommands.registerCommand("Shoot", scoring.indexer.runIndexerCommand());
+        // NamedCommands.registerCommand("StopShoot", scoring.indexer.stopCommand());
         NamedCommands.registerCommand("ToggleHubTracking", scoring.toggleTrackingCommand());
 
-        NamedCommands.registerCommand("SqueezeShoot", scoring.indexer.runIndexerCommand().andThen(new SqueezeShootCommand(extension, rollers).withTimeout(0.15)));
+        // NamedCommands.registerCommand("SqueezeShoot", scoring.indexer.runIndexerCommand().andThen(new SqueezeShootCommand(extension, rollers).withTimeout(0.15)));
         
     }
 
