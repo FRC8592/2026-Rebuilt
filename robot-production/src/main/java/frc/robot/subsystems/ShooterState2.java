@@ -10,6 +10,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.Constants.SCORING;
 import frc.robot.Constants.SHOOTER;
 import frc.robot.helpers.TalonFXControl;
 
@@ -18,11 +19,11 @@ public class ShooterState2 extends SubsystemBase {
     TalonFXControl rightMotor;
     private ShooterState wantedState;
     private ShooterState currentState;
-    private Shooter shooter;
     private Pose2d currentRobotPose;
     private Pose2d currentTargetPose;
     private double targetDistance;
     private double shooterSpeed;
+    private double targetShooterRPM;
 
     public ShooterState2() {
         leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
@@ -30,7 +31,6 @@ public class ShooterState2 extends SubsystemBase {
         currentRobotPose = new Pose2d();
         currentTargetPose = new Pose2d();
         targetDistance = currentRobotPose.getTranslation().getDistance(currentTargetPose.getTranslation());
-        shooterSpeed = shooter.shootSpeed(targetDistance) + shooter.getShooterSpeedOffset();;
 
         leftMotor.createSlot0();
         leftMotor.createSlot1();
@@ -69,6 +69,25 @@ public class ShooterState2 extends SubsystemBase {
         };
     }
 
+    private void runAtSpeed(double desiredRPM, int slot){
+        double shooterMotorVelocity = desiredRPM / 60d; // Convert from RPM to RPS for the motor controller
+        targetShooterRPM = desiredRPM;
+        Logger.recordOutput("shooterMotorRPS", shooterMotorVelocity);
+        // Configure the motors to run at this velocity utilizing the VelocityVoltage control modes
+        leftMotor.setVelocityControl(desiredRPM, slot);
+        Logger.recordOutput("Shooter Motor Velocity Voltage Info", leftMotor.getVelocityVoltageString());
+    }
+
+    private double shootSpeed(double distance) {
+        if (distance <= 2.0){
+            shooterSpeed = 156d * distance + 1019d;
+            return shooterSpeed;
+        }  else {
+            shooterSpeed = Math.pow((156d * distance + 1019d), SCORING.RANGE_EXPO);
+            return shooterSpeed;
+        }
+    } 
+
     private void applyState() {
         switch(currentState) {
             case SPINNING_UP:
@@ -78,11 +97,11 @@ public class ShooterState2 extends SubsystemBase {
             
             case RUNNING:
                 if (targetDistance <= 2.0){
-                    shooter.runAtSpeed(shooterSpeed, 0);
+                    runAtSpeed(shootSpeed(targetShooterRPM),0);
                 } else if (2.0 < targetDistance && targetDistance <= 4.0) {
-                    shooter.runAtSpeed(shooterSpeed, 1);
+                    runAtSpeed(shootSpeed(targetShooterRPM), 1);
                 } else {
-                    shooter.runAtSpeed(shooterSpeed, 2);
+                    runAtSpeed(shootSpeed(targetShooterRPM), 2);
                 }
             break;
 
