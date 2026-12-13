@@ -69,6 +69,12 @@ public class ShooterState2 extends SubsystemBase {
         };
     }
 
+    /**
+     * Implements speed on motor slot depending on targeted RPM
+     * 
+     * @param desiredRPM
+     * @param slot
+     */
     private void runAtSpeed(double desiredRPM, int slot){
         double shooterMotorVelocity = desiredRPM / 60d; // Convert from RPM to RPS for the motor controller
         targetShooterRPM = desiredRPM;
@@ -78,6 +84,12 @@ public class ShooterState2 extends SubsystemBase {
         Logger.recordOutput("Shooter Motor Velocity Voltage Info", leftMotor.getVelocityVoltageString());
     }
 
+    /**
+     * Uses exponential regression to calculate speed to shoot at
+     * 
+     * @param distance direct distance from target
+     * @return speed to shoot at 
+     */
     private double shootSpeed(double distance) {
         if (distance <= 2.0){
             shooterSpeed = 156d * distance + 1019d;
