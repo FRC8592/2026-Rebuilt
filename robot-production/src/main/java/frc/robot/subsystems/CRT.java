@@ -1,74 +1,74 @@
 package frc.robot.subsystems;
 
 public class CRT {
-    private int[] multiples;
-    private int[] mods;
-    private int lcm;
-    public CRT(int[] multi, int[] remainders) {
-        multiples = multi;
-        mods = remainders;
-    }
-    
-    public int euclidsAlgorithm(int a, int b) {
-        
-        if (b <= 0) {
-            return a;
+    private final int[] moduli;
+    private final int[] remainders;
+    private final int lcm;
+
+    public CRT(int[] moduli, int[] remainders) {
+        if (moduli == null || remainders == null || moduli.length == 0
+                || moduli.length != remainders.length) {
+            throw new IllegalArgumentException("Expected one remainder per modulus and at least one modulus");
         }
-        
-        return euclidsAlgorithm(b, a % b);
-    }
-    
-    public int gcd(int a, int b) {
-        return euclidsAlgorithm(a, b); 
-    
-    }
-    
-    public void lcm() {
-        lcm = 1;
-        for (int i : multiples) {
-            lcm = lcm*i/gcd(lcm,i);
+
+        this.moduli = moduli.clone();
+        this.remainders = remainders.clone();
+
+        int period = 1;
+        for (int modulus : this.moduli) {
+            if (modulus <= 1) {
+                throw new IllegalArgumentException("Every modulus must be greater than one");
+            }
+            if (gcd(period, modulus) != 1) {
+                throw new IllegalArgumentException("CRT moduli must be pairwise coprime");
+            }
+            period = Math.multiplyExact(period, modulus);
         }
+        lcm = period;
     }
-    
-    public int extendedEuclideanAlgorithm(int M, int k, int T1, int T2) {
-        
-        if (k == 0) { 
-            return T1; 
+
+    private static int gcd(int a, int b) {
+        while (b != 0) {
+            int remainder = a % b;
+            a = b;
+            b = remainder;
         }
-        
-        int Q = M / k;
-        int R = M % k;
-        
-        int nextT = T1 - Q * T2;
-        
-        return extendedEuclideanAlgorithm(k, R, T2, nextT);
+        return a;
     }
-    
-    public int modInverse(int M, int k) {
-        int val = extendedEuclideanAlgorithm(M, k, 1,0);  
-        
-        return (val % k + k) % k;
+
+    private static int modInverse(int value, int modulus) {
+        int a = value;
+        int b = modulus;
+        int coefficient = 1;
+        int nextCoefficient = 0;
+        while (b != 0) {
+            int quotient = a / b;
+            int remainder = a % b;
+            a = b;
+            b = remainder;
+
+            int updated = coefficient - quotient * nextCoefficient;
+            coefficient = nextCoefficient;
+            nextCoefficient = updated;
+        }
+        if (a != 1) {
+            throw new IllegalArgumentException("Modular inverse does not exist");
+        }
+        return Math.floorMod(coefficient, modulus);
     }
-    
+
     public int solve() {
-        int answer = 0;
-        lcm();
-        for (int i = 0; i < multiples.length; i++) {
-            int M = lcm/multiples[i];
-            int inverse = modInverse(M, multiples[i]);
-            answer += (M*inverse*mods[i]);
+        long answer = 0;
+        for (int i = 0; i < moduli.length; i++) {
+            int partialModulus = lcm / moduli[i];
+            int inverse = modInverse(partialModulus, moduli[i]);
+            int remainder = Math.floorMod(remainders[i], moduli[i]);
+            answer = (answer + (long) partialModulus * inverse * remainder) % lcm;
         }
-        
-        if (answer < 0) {
-            answer += lcm;
-        }
-        
-        return answer % lcm;
+        return (int) answer;
     }
-    
+
     public int getLcm() {
         return lcm;
     }
 }
-
-

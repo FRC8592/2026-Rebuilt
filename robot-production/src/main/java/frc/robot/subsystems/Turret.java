@@ -258,13 +258,8 @@ public class Turret extends SubsystemBase {
         // turretMotor.setControl(positionMMRequest.withPosition(holdPos));
     }
 
-    /**
-     * 
-     * @param E1
-     * @param E2
-     * @return returns value relative to main turret gear of offset necessary to recenter turret
-     */
-    public int calcAngle(double e1, double e2) {
+    /** Converts calibrated encoder degrees to signed teeth on the main turret gear. */
+    public static int calcAngle(double e1, double e2) {
         int g1 = (int) TURRET.TURRET_G1;
         int g2 = (int) TURRET.TURRET_G2;
 
@@ -273,9 +268,11 @@ public class Turret extends SubsystemBase {
 
         CRT crt = new CRT(new int[] {g1, g2}, new int[] {r1, r2});
         int teeth = crt.solve();
-        int lcm = crt.getLcm();
-
-        return Math.floorMod(teeth + lcm / 2, lcm) - lcm / 2;
+        // Recover the sign before wrapping to one turn: 483 is not a multiple of 80.
+        int halfPeriod = crt.getLcm() / 2;
+        int signedCrtTeeth = Math.floorMod(teeth + halfPeriod, crt.getLcm()) - halfPeriod;
+        int turretTeeth = (int) TURRET.TURRET_GT;
+        return Math.floorMod(signedCrtTeeth + turretTeeth / 2, turretTeeth) - turretTeeth / 2;
     
 
 
