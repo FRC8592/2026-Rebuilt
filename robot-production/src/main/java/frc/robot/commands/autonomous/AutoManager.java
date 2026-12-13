@@ -44,7 +44,7 @@ public final class AutoManager {
 
         try {
             // Mirrored the left path to create the right path
-            PathPlannerPath halfLeft = PathPlannerPath.fromPathFile("HALF LEFT");
+            PathPlannerPath halfLeft = PathPlannerPath.fromPathFile("Half Left Second Swipe");
             PathPlannerPath halfRight = halfLeft.mirrorPath();
             
             // Made the right path command based on the mirrored path
@@ -67,7 +67,7 @@ public final class AutoManager {
         }
 
         try {
-            PathPlannerPath halfRightTwo = PathPlannerPath.fromPathFile("HALF LEFT");
+            PathPlannerPath halfRightTwo = PathPlannerPath.fromPathFile("Half Left Second Swipe");
 
             // Create the command for the first half of the double swipe auto
             Command halfDoubleFirstCommand = AutoBuilder.followPath(halfRightTwo);
