@@ -43,6 +43,7 @@ public class Swerve extends SubsystemBase {
     private boolean alignedHeading = false;
     private boolean isRobotRelative = false;
 
+
     private SmoothingFilter smoothingFilter;
 
     private CommandSwerveDrivetrain swerve;
@@ -74,7 +75,8 @@ public class Swerve extends SubsystemBase {
                                                                                             // the
                                                                                             // robot
                                                                                             // to a
-                                                                                            // set
+        SmartDashboard.putNumber("DRIVE PERCENTAGE", 1.0);
+        SmartDashboard.putBoolean("CUT ENABLED", true);
                                                                                             // heading
         snapToController.enableContinuousInput(-Math.PI, Math.PI); // makes -pi and pi friendly
                                                                    // neighbors :)
@@ -434,6 +436,21 @@ public class Swerve extends SubsystemBase {
         // returns a robot-relative ChassisSpeeds object
         // ChassisSpeeds constructor requires: (FORWARD, HORIZONTAL, ROTATION) ->
         // (translateY, translateX, rotate)
+        //double percent = 0.60;
+        //SmartDashboard.putNumber("DRIVE PERCENTAGE", percent);
+        double percent = 0.0;
+        if (SmartDashboard.getBoolean("CUT ENABLED", true)) {
+            percent = SmartDashboard.getNumber("DRIVE PERCENTAGE", percent);
+        }
+
+        else {
+            percent = 2.0;
+        }
+
+        if (Math.hypot(rawX, rawY) >= percent) {
+            driveTranslateX = 0.0;
+            driveTranslateY = 0.0;
+        }
         return smoothingFilter
                 .smooth(new ChassisSpeeds(driveTranslateY, driveTranslateX, driveRotate));
     }
