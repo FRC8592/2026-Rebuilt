@@ -1,10 +1,12 @@
 package frc.robot.subsystems;
 
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
+import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.Constants.CONVERSIONS;
 import frc.robot.Constants.SCORING;
 import frc.robot.Constants.SHOOTER;
 import frc.robot.helpers.TalonFXControl;
@@ -14,6 +16,16 @@ import java.lang.Math;
 import org.littletonrobotics.junction.Logger;
 
 public class Shooter extends SubsystemBase {
+    public enum ShooterState {
+        STOPPED,
+        SPINNING_UP,
+        AT_SPEED
+    }
+
+    // Distance-based RPM calibration from Scoring's Shoot on the Move calculation.
+    private static final double LAUNCH_RPM_FACTOR = 0.925;
+    private static final double LAUNCH_RPM_FACTOR_PER_METER = 0.73;
+
     // Direction of Motors is relative to back of the shooter
     private TalonFXControl leftMotor;
     private TalonFXControl rightMotor;
@@ -25,6 +37,7 @@ public class Shooter extends SubsystemBase {
 
     private double targetShooterRPM;
     private double shooterSpeedOffset = 0;
+    private ShooterState state = ShooterState.STOPPED;
 
 
     /**
@@ -69,21 +82,125 @@ public class Shooter extends SubsystemBase {
 
     }
 
+    /**
+     * Returns the ball launch speed in m/s for a stationary shot between positions in meters.
+     * Returns zero if there is no finite forward shot at the configured launch angle.
+     */
+    public static double calculateLaunchSpeed(Translation3d releasePosition, Translation3d targetPosition) {
+        Translation3d displacement = targetPosition.minus(releasePosition);
+        double rangeMeters = Math.hypot(displacement.getX(), displacement.getY());
+        double angleRadians = Math.toRadians(SCORING.TURRET_ANGLE);
+        double cosAngle = Math.cos(angleRadians);
+        double clearanceMeters = rangeMeters * Math.tan(angleRadians) - displacement.getZ();
+        if (rangeMeters <= 0.0 || cosAngle <= 0.0 || clearanceMeters <= 0.0) {
+            return 0.0;
+        }
+
+        // Substitute t = range / (speed * cos(angle)) into the vertical motion equation.
+        double gravityMetersPerSecondSquared = SCORING.GRAVITY / CONVERSIONS.METERS_TO_FEET;
+        double speed = rangeMeters / cosAngle
+                * Math.sqrt(gravityMetersPerSecondSquared / (2.0 * clearanceMeters));
+        return Double.isFinite(speed) ? speed : 0.0;
+    }
+
+    /**
+     * Estimates the motor RPM needed to produce the calculated ball launch speed.
+     * Both positions are in meters. Zero RPM indicates an unreachable target.
+     */
+    public static double calculateLaunchRpm(Translation3d releasePosition, Translation3d targetPosition) {
+        double ballSpeedMetersPerSecond = calculateLaunchSpeed(releasePosition, targetPosition);
+        if (ballSpeedMetersPerSecond == 0.0) {
+            return 0.0;
+        }
+
+        double rangeMeters = Math.hypot(targetPosition.getX() - releasePosition.getX(),
+                targetPosition.getY() - releasePosition.getY());
+        double rpmFactor = rangeMeters < SCORING.SHORT_RANGE_SHOT
+                ? SCORING.SHORT_RANGE_K
+                : LAUNCH_RPM_FACTOR + LAUNCH_RPM_FACTOR_PER_METER * rangeMeters;
+        return rpmFactor * flywheelSurfaceSpeedToMotorRpm(ballSpeedMetersPerSecond);
+    }
+
+    /**
+     * Estimates motor RPM using a no-slip contact model and a known ball spin at release.
+     * Positions and ball radius are in meters. Spin is in rad/s and is positive when it
+     * moves the ball surface forward at the flywheel contact point, negative when backward.
+     * Use the component of spin about the axis parallel to the flywheel axle.
+     * Returns zero for an unreachable shot or an invalid forward flywheel speed.
+     */
+    public static double calculateLaunchRpm(Translation3d releasePosition, Translation3d targetPosition,
+            double ballRadiusMeters, double ballSpinRadiansPerSecond) {
+        if (!Double.isFinite(ballRadiusMeters) || ballRadiusMeters <= 0.0
+                || !Double.isFinite(ballSpinRadiansPerSecond)) {
+            return 0.0;
+        }
+
+        double ballSpeedMetersPerSecond = calculateLaunchSpeed(releasePosition, targetPosition);
+        if (ballSpeedMetersPerSecond == 0.0) {
+            return 0.0;
+        }
+
+        // With no slip, wheel speed matches the ball surface speed at contact.
+        double surfaceSpeedMetersPerSecond =
+                ballSpeedMetersPerSecond + ballRadiusMeters * ballSpinRadiansPerSecond;
+        double motorRpm = flywheelSurfaceSpeedToMotorRpm(surfaceSpeedMetersPerSecond);
+        return Double.isFinite(motorRpm) && motorRpm > 0.0 ? motorRpm : 0.0;
+    }
+
+    private static double flywheelSurfaceSpeedToMotorRpm(double surfaceSpeedMetersPerSecond) {
+        double flywheelRadiusFeet = SCORING.FLYWHEEL_RADIUS / 12.0;
+        double flywheelRadiansPerSecond =
+                surfaceSpeedMetersPerSecond * CONVERSIONS.METERS_TO_FEET / flywheelRadiusFeet;
+        return flywheelRadiansPerSecond * 60.0 / (2.0 * Math.PI) * SCORING.FLYWHEEL_GEARING;
+    }
+
+    /**
+     * Spins up for a stationary shot between two positions in meters.
+     * Stops the shooter if the target is unreachable at the configured angle.
+     */
+    public void runAtTarget(Translation3d releasePosition, Translation3d targetPosition, int slot) {
+        runAtSpeed(calculateLaunchRpm(releasePosition, targetPosition), slot);
+    }
+
+    /**
+     * Run the shooter motor at a set speed in RPM.
+     *
+     * @param desiredRPM The desired RPM we want the shooter motor to achieve.
+     */
     public void runAtSpeed(double desiredRPM, int slot) {
-        double shooterMotorVelocity = desiredRPM / 60d; // Convert from RPM to RPS for the motor controller
+        if (!Double.isFinite(desiredRPM) || desiredRPM <= 0.0) {
+            stop();
+            return;
+        }
+
+        double shooterMotorVelocity = desiredRPM / 60.0;
         targetShooterRPM = desiredRPM;
+        updateState();
         Logger.recordOutput("shooterMotorRPS", shooterMotorVelocity);
         // Configure the motors to run at this velocity utilizing the VelocityVoltage control modes
         leftMotor.setVelocityControl(desiredRPM, slot);
         Logger.recordOutput("Shooter Motor Velocity Voltage Info", leftMotor.getVelocityVoltageString());
     }
 
+
+    public ShooterState getState() {
+        return state;
+    }
+
     public boolean isWithin() {
-        double toleranceMeasure = Math.abs(targetShooterRPM - getLeftVelocityShooter());
-        if (toleranceMeasure < SHOOTER.SHOOTER_TOLERANCE)
-            return true;
-        else
-            return false;
+        return state == ShooterState.AT_SPEED;
+    }
+
+    private void updateState() {
+        if (targetShooterRPM == 0.0) {
+            state = ShooterState.STOPPED;
+            return;
+        }
+
+        double measuredRpm = getLeftVelocityShooter() * 60.0;
+        state = Math.abs(targetShooterRPM - measuredRpm) < SHOOTER.SHOOTER_TOLERANCE
+                ? ShooterState.AT_SPEED
+                : ShooterState.SPINNING_UP;
     }
 
     /**
@@ -129,6 +246,8 @@ public class Shooter extends SubsystemBase {
     }
 
     public void stop() {
+        targetShooterRPM = 0.0;
+        state = ShooterState.STOPPED;
         leftMotor.setVoltage(0d);
     }
 
@@ -188,6 +307,8 @@ public class Shooter extends SubsystemBase {
 
     @Override
     public void periodic() {
+        updateState();
+        Logger.recordOutput(SHOOTER.LOG_PATH + "State", state.name());
         Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Set Vel", targetShooterRPM);
         Logger.recordOutput(Constants.SHOOTER.LOG_PATH + "Shooter Left Real Vel RPM",
                 leftMotor.getVelocity() * 60d);
