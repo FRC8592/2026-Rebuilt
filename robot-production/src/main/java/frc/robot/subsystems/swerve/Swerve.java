@@ -68,7 +68,7 @@ public class Swerve extends SubsystemBase {
         snapToController.enableContinuousInput(-Math.PI, Math.PI); // makes -pi and pi friendly
                                                                    // neighbors :)
         snapToController.setTolerance(SWERVE.SNAP_TO_TOLERANCE.in(Radians)); // prevent chatter and oscillation
-    SmartDashboard.putNumber("Heading Lock (deg)", 0.0);
+        SmartDashboard.putNumber("Heading Lock (deg)", 0.0);
 
         
         swerve = drivetrain;
@@ -87,11 +87,11 @@ public class Swerve extends SubsystemBase {
 
         SmartDashboard.putData("Swerve Drive", builder -> {
             builder.setSmartDashboardType("SwerveDrive");
-            builder.addDoubleProperty("Robot Angle", () -> getYaw().getDegrees(), null);
+            builder.addDoubleProperty("Robot Angle", () -> getYaw().getRadians(), null);
             for (int i = 0; i < moduleNames.length; i++) {
                 final int idx = i;
                 builder.addDoubleProperty(moduleNames[idx] + " Angle",
-                        () -> swerve.getState().ModuleStates[idx].angle.getDegrees(), null);
+                        () -> swerve.getState().ModuleStates[idx].angle.getRadians(), null);
                 builder.addDoubleProperty(moduleNames[idx] + " Velocity",
                         () -> swerve.getState().ModuleStates[idx].speedMetersPerSecond, null);
             }
