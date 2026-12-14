@@ -107,12 +107,13 @@ public class RobotContainer {
 
     extension = new Extension();
     rollers = new Rollers();
+    shooter = new ShooterStateMachine();
 
     configureBindings();
     configureDefaults();
     
     AutoManager.prepare(scoring);
-    shooter = new ShooterStateMachine();
+
   }
 
   /**
