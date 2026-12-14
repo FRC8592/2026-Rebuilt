@@ -14,7 +14,7 @@ import frc.robot.Constants.SCORING;
 import frc.robot.Constants.SHOOTER;
 import frc.robot.helpers.TalonFXControl;
 
-public class ShooterState2 extends SubsystemBase {    
+public class ShooterStateMachine extends SubsystemBase {    
     TalonFXControl leftMotor;
     TalonFXControl rightMotor;
     private ShooterState wantedState;
@@ -25,7 +25,7 @@ public class ShooterState2 extends SubsystemBase {
     private double shooterSpeed;
     private double targetShooterRPM;
 
-    public ShooterState2() {
+    public ShooterStateMachine() {
         leftMotor = new TalonFXControl(SHOOTER.LEFT_MOTOR_CAN_ID, true, "leftShooterMotor");
         rightMotor = new TalonFXControl(SHOOTER.RIGHT_MOTOR_CAN_ID, true, "rightShooterMotor");
         currentRobotPose = new Pose2d();
@@ -130,6 +130,10 @@ public class ShooterState2 extends SubsystemBase {
 
     public Command setWantedStateCommand(ShooterState wantedState) {
         return Commands.runOnce(() -> setWantedState(wantedState));
+    }
+
+    public String toString() {
+        return "ShooterStateMachine [wantedState=" + wantedState + ", currentState=" + currentState + "]";
     }
 
     @Override

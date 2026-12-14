@@ -24,6 +24,9 @@ import frc.robot.subsystems.IntakeState.Rollers.RollerState;
 import frc.robot.subsystems.LEDs;
 import frc.robot.subsystems.OdometryUpdates;
 import frc.robot.subsystems.Scoring;
+import frc.robot.subsystems.Shooter;
+import frc.robot.subsystems.ShooterStateMachine;
+import frc.robot.subsystems.ShooterStateMachine.ShooterState;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 import frc.robot.subsystems.swerve.Swerve;
 import frc.robot.subsystems.swerve.TunerConstants;
@@ -85,6 +88,8 @@ public class RobotContainer {
   private final Trigger TURRET_LEFT = operatorController.povLeft();
 
   private final Trigger ENABLE_TRACKING = operatorController.rightTrigger();
+
+  private ShooterStateMachine shooter;
   /**
    * The container for the robot. Contains subsystems, OI devices, and commands.
    */
@@ -107,6 +112,7 @@ public class RobotContainer {
     configureDefaults();
     
     AutoManager.prepare(scoring);
+    shooter = new ShooterStateMachine();
   }
 
   /**
@@ -179,6 +185,9 @@ public class RobotContainer {
 
     extension.setWantedStateCommand(ExtensionState.STOP);
     rollers.setWantedStateCommand(RollerState.STOP);
+    shooter.setWantedState(ShooterState.STOPPED);
+    shooter.setWantedStateCommand(ShooterState.STOPPED);
+
   }
 
   /**
